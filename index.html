@@ -1587,8 +1587,9 @@ html.cf-has-session #cfAuthGate{display:none!important}
       <button type="button" class="cf-btn danger" id="cfAccLogoutAll">Logout semua perangkat</button>
     </div>
     <div class="cf-acc-sec" id="cfAccProject">
-      <h2 class="cf-acc-h">Proyek Cloud Forge</h2>
-      <p class="cf-acc-box">Pemrosesan cloud butuh grant proyek yang sudah disetujui. Isi ID yang diberikan admin. Jangan memasukkan private key, secret, atau kunci penandatangan di sini.</p>
+      <details id="cfCollabDetails">
+      <summary class="cf-acc-h">Akses kolaborator (khusus partner)</summary>
+      <p class="cf-acc-box">Khusus partner yang mendapat grant dari Owner. Pengunjung biasa tidak perlu mengisi bagian ini. Jangan memasukkan private key, secret, atau kunci penandatangan.</p>
       <form id="cfProjForm" autocomplete="off" novalidate>
         <label for="cfProjId">Project ID</label>
         <input id="cfProjId" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" placeholder="Project ID dari admin">
@@ -1600,6 +1601,7 @@ html.cf-has-session #cfAuthGate{display:none!important}
         <button type="button" class="cf-btn" id="cfProjClear">Hapus konfigurasi tersimpan</button>
       </form>
       <p class="auth-status" id="cfProjStatus" role="status" aria-live="polite"></p>
+      </details>
     </div>
     <small class="cf-acc-note">Mengubah username, email, dan password belum tersedia.</small>
   </section>
@@ -4336,7 +4338,7 @@ function waitResume(){
 function resetPause(){ctl.paused=false;ctl.held=false;ctl.cancelled=false;ctl.cancelAfterServer=false;ctl.phase="upload";ctl.aborters.clear();ctl.waiters.splice(0).forEach(r=>r());cancelBtn.disabled=false;cancelBtn.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Cancel';renderPause()}
 cancelBtn.addEventListener("click",cancelProcess);
 
-const CLOUD_MAX_BYTES=80*1024*1024; // batas frontend 80 MiB; server tetap membatasi upload 100 MiB
+const CLOUD_MAX_BYTES=80*1024*1024; // batas frontend dan server: 80 MiB
 /* KONFIGURASI API TERPUSAT
    Semua request Cloud Forge dan Sand ID WAJIB lewat Gateway. Base URL dikunci di sini dan tidak bisa diganti dari luar
    (window.WANXZYY_CONFIG.apiBase diabaikan), supaya tidak ada request yang mengarah ke Origin Worker atau URL pihak lain.
@@ -4352,8 +4354,14 @@ const CF_API_ENDPOINTS=Object.freeze({
   refresh:"/v1/sand-id/refresh",sandLogin:"/v1/sand-id/login",
   register:"/v1/sand-id/register",verifyRegister:"/v1/sand-id/verify",linkStart:"/v1/sand-id/link/start",linkVerify:"/v1/sand-id/link/verify",
   logout:"/v1/auth/logout",devices:"/v1/sand-id/devices",deviceRevoke:"/v1/sand-id/devices/revoke",logoutAll:"/v1/sand-id/logout-all",
-  jobs:"/v1/jobs",job:id=>"/v1/jobs/"+encodeURIComponent(id),jobDownload:id=>"/v1/jobs/"+encodeURIComponent(id)+"/download",jobAck:id=>"/v1/jobs/"+encodeURIComponent(id)+"/ack"
+  jobs:"/v1/jobs",job:id=>"/v1/jobs/"+encodeURIComponent(id),jobDownload:id=>"/v1/jobs/"+encodeURIComponent(id)+"/download",jobAck:id=>"/v1/jobs/"+encodeURIComponent(id)+"/ack",
+  officialJobs:"/v1/official/jobs",officialJob:id=>"/v1/official/jobs/"+encodeURIComponent(id),officialJobDownload:id=>"/v1/official/jobs/"+encodeURIComponent(id)+"/download",officialJobAck:id=>"/v1/official/jobs/"+encodeURIComponent(id)+"/ack"
 });
+/* Pengunjung memakai jalur Official yang grant-nya dikelola server. Partner memakai grant proyek sendiri. */
+function cfJobRoutes(){
+  if(cfProjectReady())return {jobs:CF_API_ENDPOINTS.jobs,job:CF_API_ENDPOINTS.job,download:CF_API_ENDPOINTS.jobDownload,ack:CF_API_ENDPOINTS.jobAck,headers:cfProjectHeaders(),mode:"partner"};
+  return {jobs:CF_API_ENDPOINTS.officialJobs,job:CF_API_ENDPOINTS.officialJob,download:CF_API_ENDPOINTS.officialJobDownload,ack:CF_API_ENDPOINTS.officialJobAck,headers:null,mode:"official"};
+}
 /* Satu-satunya pembangun URL request: hanya path relatif ke Gateway yang diterima */
 function cfUrl(path){
   if(typeof path!=="string"||path.charAt(0)!=="/"||path.charAt(1)==="/"||path.indexOf("\\")>=0)throw new CfError("NETWORK",0);
@@ -4414,7 +4422,7 @@ const CF_ERRORS={
   HYPERDRIVE_NOT_CONFIGURED:"Koneksi database belum dikonfigurasi di server.",
   BREVO_NOT_CONFIGURED:"Layanan email belum dikonfigurasi di server.",
   SERVICE_UNAVAILABLE:"Layanan sedang tidak tersedia. Coba lagi beberapa saat.",
-  PROJECT_CONFIG_MISSING:"Proyek Cloud Forge belum dikonfigurasi. Grant proyek yang sudah disetujui (Project ID, Client ID, dan Grant ID) wajib diisi di menu Akun › Proyek Cloud Forge sebelum pemrosesan cloud bisa dimulai.",
+  PROJECT_CONFIG_MISSING:"Grant kolaborator belum lengkap. Pengunjung biasa memakai jalur Official Cloud Forge.",
   UPLOAD_HASH_UNAVAILABLE:"Browser ini tidak mendukung Web Crypto (SHA-256), atau halaman tidak dibuka lewat HTTPS. Upload Cloud Forge tidak bisa dilakukan.",
   JOB_EXPIRED:"Job Cloud Forge sudah kedaluwarsa. Unggah ulang videonya.",
   JOB_FAILED:"Proses OBX gagal di server. Coba unggah ulang video.",
@@ -4455,8 +4463,7 @@ const cfEl=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=
 const cfLsGet=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const cfLsSet=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}};
 const cfLsDel=k=>{try{localStorage.removeItem(k)}catch{}};
-/* Konfigurasi proyek Cloud Forge: hanya ID (bukan kunci/secret). Sumber: pengaturan di menu Akun, atau window.WANXZYY_CONFIG
-   {projectId,clientId,grantId} dari deployment. Tidak ada nilai bawaan; tidak ada yang dikarang. */
+/* Grant proyek hanya untuk partner/kolaborator. Pengunjung biasa memakai Official Cloud Forge. */
 const CF_PROJECT_KEY="wanxzyy_cf_project_v1";
 const CF_PROJECT_RE=/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const CF_PROJECT_FIELDS=[["projectId","cfProjId","Project ID","X-Project-ID"],["clientId","cfProjClient","Client ID","X-Client-ID"],["grantId","cfProjGrant","Grant ID","X-Grant-ID"]];
@@ -4657,7 +4664,7 @@ async function cfRequestOnce(path,o,method,auth,replayed){
 }
 async function cfJson(path,options={}){return cfRequest(path,{method:options.method,timeout:options.timeout,projectHeaders:options.projectHeaders})}
 /* Render + state sesi */
-const cfCloudStatusText=()=>"Akun terhubung · "+(cfCurrentUsername||"Session aktif")+(cfProjectReady()?"":" · Grant proyek belum dikonfigurasi (menu Akun)");
+const cfCloudStatusText=()=>"Akun terhubung · "+(cfCurrentUsername||"Session aktif")+(cfProjectReady()?" · Akses kolaborator":" · Cloud Forge siap");
 function cfRenderSession(){
   const active=!!cfAuthKind;
   const gate=$("cfAuthGate"),app=$("appShell"),menu=$("cfProfileMenu"),panel=$("cfProfilePanel"),profileBtn=$("cfProfileBtn");
@@ -4977,7 +4984,7 @@ function cfProjectRender(){
   const p=cfProjectRead(),ok=cfProjectReady(),st=$("cfProjStatus");
   for(const [k,id] of CF_PROJECT_FIELDS)$(id).value=p[k];
   st.classList.toggle("err",!ok);
-  st.textContent=ok?"Proyek terkonfigurasi. Header proyek dikirim ke Gateway pada setiap request job.":"Belum dikonfigurasi. Cloud Forge belum bisa dipakai tanpa grant proyek yang disetujui.";
+  st.textContent=ok?"Proyek terkonfigurasi. Header proyek dikirim ke Gateway pada setiap request job.":"Belum ada grant kolaborator. Pengunjung biasa tetap memakai jalur Official Cloud Forge.";
   if(cfAuthKind)$("cfCloudStatus").textContent=cfCloudStatusText();
 }
 $("cfProjForm").addEventListener("submit",ev=>{
@@ -7405,15 +7412,15 @@ async function cfUploadSha256(file){
   return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
 /* Unduh hasil lewat Gateway saja (URL dari backend tidak dipakai). Retry hanya untuk gangguan jaringan/5xx; bisa dibatalkan. */
-async function cfDownloadOutput(jobId,projectHeaders){
+async function cfDownloadOutput(jobId,routes){
   let token=await cfEnsureToken(),replayed=false,tries=0;
   for(;;){
     checkCancelled();
     const ac=new AbortController(),abort=()=>ac.abort();ctl.aborters.add(abort);
     try{
-      const h=new Headers(projectHeaders);h.set("Authorization","Bearer "+token);
+      const h=new Headers(routes.headers||{});h.set("Authorization","Bearer "+token);
       let res;
-      try{res=await fetch(cfUrl(CF_API_ENDPOINTS.jobDownload(jobId)),{headers:h,signal:ac.signal})}
+      try{res=await fetch(cfUrl(routes.download(jobId)),{headers:h,signal:ac.signal})}
       catch(e){if(ctl.cancelled||(e&&e.name==="AbortError"))throw cancelledError();throw new CfError("NETWORK",0)}
       if(res.status===401&&cfAuthKind==="sand"&&!replayed){replayed=true;token=await cfEnsureToken(token);continue}
       if(!res.ok){
@@ -7451,9 +7458,9 @@ async function cfDownloadOutput(jobId,projectHeaders){
   }
 }
 /* Acknowledge hanya dipanggil SETELAH unduhan sukses. Gagal ack tidak membuang hasil, tapi dilaporkan ke pengguna. */
-async function cfAckJob(jobId,projectHeaders){
+async function cfAckJob(jobId,routes){
   for(let i=0;i<3;i++){
-    try{await cfRequest(CF_API_ENDPOINTS.jobAck(jobId),{method:"POST",body:{},projectHeaders});return true}
+    try{await cfRequest(routes.ack(jobId),{method:"POST",body:{},headers:routes.headers||{}});return true}
     catch(e){
       if(!cfTransient(e)||i===2){cfToast("Video sudah berhasil diunduh, tetapi konfirmasi (ack) ke server gagal: "+e.message,true,9000);return false}
       await cfSleep(1500*(i+1));
@@ -7465,7 +7472,7 @@ async function cloudForgeProcess(file){
   if(!cfAuthKind)throw new Error("Login Cloud Forge terlebih dahulu.");
   if(file.size>CLOUD_MAX_BYTES)throw new Error("Ukuran video melewati batas Cloud Forge 80 MB.");
   if(!/\.mp4$/i.test(file.name))throw new Error("Cloud Forge sementara hanya menerima file MP4.");
-  const projectHeaders=cfProjectHeaders(); /* melempar PROJECT_CONFIG_MISSING sebelum hashing/upload bila grant belum dikonfigurasi */
+  const routes=cfJobRoutes(); /* Official untuk pengunjung; grant proyek hanya untuk partner */
   await waitResume();checkCancelled();ctl.phase="upload";
   say("Menghitung SHA-256 video…");setPhase("HQ Method","upload",null,"Menghitung SHA-256");
   const sha256=await cfUploadSha256(file);checkCancelled();
@@ -7475,9 +7482,9 @@ async function cloudForgeProcess(file){
     const x=new XMLHttpRequest();let finished=false;
     const finish=(fn,v)=>{if(finished)return;finished=true;ctl.aborters.delete(abort);fn(v)};
     const abort=()=>{try{x.abort()}catch{}finish(reject,cancelledError())};ctl.aborters.add(abort);
-    x.open("POST",cfUrl(CF_API_ENDPOINTS.jobs),true);
+    x.open("POST",cfUrl(routes.jobs),true);
     x.setRequestHeader("Authorization","Bearer "+token);
-    for(const [k,v] of Object.entries(projectHeaders))x.setRequestHeader(k,v);
+    for(const [k,v] of Object.entries(routes.headers||{}))x.setRequestHeader(k,v);
     x.setRequestHeader("x-wanxzyy-upload-sha256",sha256);
     x.timeout=0;
     x.upload.onprogress=e=>{if(e.lengthComputable){const p=e.loaded/e.total;progress(5+p*35);setPhase("HQ Method","upload",p*100,mb(e.loaded)+" / "+mb(e.total));say("Mengunggah ke Cloud Forge… "+Math.round(p*100)+"%")}};
@@ -7509,7 +7516,7 @@ async function cloudForgeProcess(file){
   while(!CF_JOB_DONE.includes(state)&&!CF_JOB_FAIL.includes(state)){
     if(Date.now()-started>timeout)throw new Error("Waktu tunggu Cloud Forge terlalu lama. Coba periksa koneksi dan status server.");
     await new Promise(r=>setTimeout(r,1800));
-    try{current=cfJobOf(await cfRequest(CF_API_ENDPOINTS.job(jobId),{projectHeaders}));fails=0}
+    try{current=cfJobOf(await cfRequest(routes.job(jobId),{headers:routes.headers||{}}));fails=0}
     catch(e){
       if(!cfTransient(e)||++fails>6)throw e; /* kegagalan permanen (401/403/404 dll.) tidak ditelan */
       say("Gangguan saat memeriksa status ("+e.message+"). Mencoba lagi "+fails+"/6…");
@@ -7526,9 +7533,9 @@ async function cloudForgeProcess(file){
   }
   if(ctl.cancelAfterServer||ctl.cancelled)throw cancelledError();
   await waitResume();ctl.phase="download";say("OBX selesai. Mengunduh hasil video…");progress(88);setPhase("Hasil akhir","download",null,"Mengunduh MP4");
-  const blob=await cfDownloadOutput(jobId,projectHeaders);
+  const blob=await cfDownloadOutput(jobId,routes);
   say("Hasil terunduh. Mengonfirmasi ke server…");
-  await cfAckJob(jobId,projectHeaders); /* hanya setelah unduhan berhasil */
+  await cfAckJob(jobId,routes); /* hanya setelah unduhan berhasil */
   progress(100);return new Blob([blob],{type:"video/mp4"});
 }
 
@@ -10232,6 +10239,10 @@ body::before{display:none!important}
 }
 </style>
 <style id="cf-project-style">
+#cfCollabDetails>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#cfCollabDetails>summary::-webkit-details-marker{display:none}
+#cfCollabDetails>summary::after{content:"+";font-size:18px;font-weight:500}
+#cfCollabDetails[open]>summary::after{content:"−"}
 #cfProjForm{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}
 #cfProjForm label{margin:4px 0 0;color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.02em}
 #cfProjForm input{box-sizing:border-box;width:100%;height:42px;padding:0 14px;border-radius:12px;background:var(--ink);border:1px solid var(--line2);color:var(--text);font:inherit;font-size:13.5px;transition:border-color .18s ease,box-shadow .18s ease}
