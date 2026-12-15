@@ -699,6 +699,10 @@ a.tool-open-btn{text-decoration:none;box-sizing:border-box}
 /* Small rendering optimizations for existing animated controls; no visual restyling. */
 @media(prefers-reduced-motion:no-preference){.nav-pill,.seg-thumb{backface-visibility:hidden;transform-style:preserve-3d}.nav-pill,.seg-thumb,.workspace-tab{ -webkit-font-smoothing:antialiased}}
 
+
+/* WANXZYY temporary rollback: login removed; Cloud Forge disabled but still visible. */
+.auth-gate,#cfProfileMenu{display:none!important}
+body.auth-locked,#appShell.auth-locked{overflow:visible;visibility:visible;pointer-events:auto;user-select:auto}
 </style>
 <style>
 /* OBSIDIAN PRO v2: refined monochrome layout */
@@ -1672,7 +1676,7 @@ html.cf-has-session #cfAuthGate{display:none!important}
     <span class="label" id="forgeLabel">Method</span>
     <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="radiogroup" aria-labelledby="forgeLabel">
       <label><input type="radio" name="forge" value="local" checked><span>Local Forge</span></label>
-      <label><input type="radio" name="forge" value="cloud"><span>Cloud Forge</span></label>
+      <label class="forge-disabled" aria-disabled="true"><input type="radio" name="forge" value="cloud" disabled><span>Cloud Forge</span></label>
     </div>
     <p class="modedesc" id="forgeDesc"></p>
 
@@ -4666,21 +4670,13 @@ async function cfJson(path,options={}){return cfRequest(path,{method:options.met
 /* Render + state sesi */
 const cfCloudStatusText=()=>"Akun terhubung · "+(cfCurrentUsername||"Session aktif")+(cfProjectReady()?" · Akses kolaborator":" · Cloud Forge siap");
 function cfRenderSession(){
-  const active=!!cfAuthKind;
-  const gate=$("cfAuthGate"),app=$("appShell"),menu=$("cfProfileMenu"),panel=$("cfProfilePanel"),profileBtn=$("cfProfileBtn");
-  gate.hidden=active&&!cfGateOverlay;
-  app.classList.toggle("auth-locked",!active);app.inert=!active;app.setAttribute("aria-hidden",String(!active));
-  document.body.classList.toggle("auth-locked",!active||cfGateOverlay);
-  $("cfAuthClose").hidden=!(active&&cfGateOverlay);
-  menu.hidden=!active;
+  /* Login dinonaktifkan; workspace selalu dapat dibuka tanpa akun. */
+  const gate=$("cfAuthGate"),app=$("appShell"),menu=$("cfProfileMenu");
+  if(gate)gate.hidden=true;
+  if(app){app.classList.remove("auth-locked");app.inert=false;app.removeAttribute("aria-hidden");}
+  document.body.classList.remove("auth-locked");
+  if(menu)menu.hidden=true;
   document.documentElement.classList.remove("cf-has-session");
-  try{if(!active)localStorage.removeItem(CF_USER_KEY);else if(cfCurrentUsername)localStorage.setItem(CF_USER_KEY,cfCurrentUsername)}catch{}
-  if(active){
-    $("cfProfileName").textContent=cfCurrentUsername||"Akun Wanxzyy";
-    $("cfProfileStatus").textContent="Sand ID · sesi aktif";
-    $("cfProfileBtn").setAttribute("aria-expanded","false");panel.hidden=true;
-    $("cfCloudStatus").textContent=cfCloudStatusText();
-  }else{panel.hidden=true;profileBtn.setAttribute("aria-expanded","false")}
   refreshStart();
 }
 function cfApplySession(kind,user){
@@ -5026,8 +5022,7 @@ const cloudTooBig=f=>!!f&&getForge()==="cloud"&&f.size>CLOUD_MAX_BYTES;
 const startBlocked=()=>!selected||cloudTooBig(selected)||!engineUsable()||(getForge()==="cloud"&&!cfAuthKind);
 const refreshStart=()=>{const big=cloudTooBig(selected);start.disabled=startBlocked();start.classList.toggle("too-big",big);$("sizeWarn").hidden=!big;window.__earlyWarn&&window.__earlyWarn()};
 cfSetView("login",true);
-cfVerifySession();
-cfResumeRefresh();
+cfClearSession("",false);
 function setFile(f){
   selected=f&&(f.type.startsWith("video/")||/\.(mp4|mov|mkv|webm|avi|m4v)$/i.test(f.name))?f:null;
   if(f&&!selected){alert("File ini bukan video.")}
@@ -6965,7 +6960,7 @@ const getMode=()=>document.querySelector('input[name="mode"]:checked')?.value||"
 const ENGINE_STATUS={local:{medium:"active",pro:"active",ultra:"active"},cloud:{enc:"active",both:"active"}};
 const ENGINE_STATUS_TEXT={active:"Active",maintenance:"Perbaikan",soon:"Segera hadir"};
 const forgeEls=document.querySelectorAll('input[name="forge"]');
-const getForge=()=>document.querySelector('input[name="forge"]:checked')?.value||"local";
+const getForge=()=>"local";
 const FORGES={
   cloud:"<b>Video MP4 diproses melalui Cloud Forge.<br>Login diperlukan; batas upload frontend maksimal 80 MB.</b>",
   local:"<b>Video diproses langsung di perangkat lokal tanpa dikirim ke server.</b>"
@@ -7469,6 +7464,7 @@ async function cfAckJob(jobId,routes){
   return false;
 }
 async function cloudForgeProcess(file){
+  throw new Error("Cloud Forge sedang dinonaktifkan sementara karena perbaikan.");
   if(!cfAuthKind)throw new Error("Login Cloud Forge terlebih dahulu.");
   if(file.size>CLOUD_MAX_BYTES)throw new Error("Ukuran video melewati batas Cloud Forge 80 MB.");
   if(!/\.mp4$/i.test(file.name))throw new Error("Cloud Forge sementara hanya menerima file MP4.");
