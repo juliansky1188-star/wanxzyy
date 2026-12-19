@@ -2030,7 +2030,7 @@ html.cf-has-session #cfAuthGate{display:none!important}
           <button type="button" id="ffSelectMax" aria-pressed="false">MAX BITRATE</button>
         </div>
         <p class="tool-note" id="ffVbv">Min 10M · Max 20M · Buffer 40M</p>
-        <p class="tool-note"><span id="ffSwDesc">Software memakai FFmpeg WebAssembly Multithread (libx264, preset slow, High profile, GOP mengikuti FPS, audio copy).</span> MIN mengatur -b:v, MAX mengatur -maxrate, dan buffer otomatis = MAX × 2.</p>
+        <p class="tool-note"><span id="ffSwDesc">Software memakai FFmpeg WebAssembly Multithread (libx264, preset fast, High profile, GOP mengikuti FPS, audio copy).</span> MIN mengatur -b:v, MAX mengatur -maxrate, dan buffer otomatis = MAX × 2.</p>
         <input id="ffMinBitrate" type="hidden" value="10">
         <input id="ffMaxBitrate" type="hidden" value="20">
         <input id="ffBufsize" type="hidden" value="40">
@@ -5954,7 +5954,7 @@ function refreshCodecUI(){
   const hv=ffCodec()==="hevc",sw=el.ffMode.value==="software",chip=document.getElementById("ffSpecCodec"),note=document.getElementById("ffCodecNote"),sd=document.getElementById("ffSwDesc");
   if(chip)chip.textContent=hv?"H.265":"H.264";
   if(sd)sd.textContent=hv?"Software memakai FFmpeg WebAssembly Multithread (libx265, Main profile, tag hvc1, GOP = FPS, audio copy). Buffer = Max × 2."
-    :"Software memakai FFmpeg WebAssembly Multithread (libx264, preset slow, High profile, GOP mengikuti FPS, audio copy). Min menjadi bitrate target (-b:v), Max menjadi batas bitrate (-maxrate), buffer = Max × 2.";
+    :"Software memakai FFmpeg WebAssembly Multithread (libx264, preset fast, High profile, GOP mengikuti FPS, audio copy). Min menjadi bitrate target (-b:v), Max menjadi batas bitrate (-maxrate), buffer = Max × 2.";
   if(note){
     if(!hv)note.hidden=true;
     else{note.textContent="H.265 (HEVC) lebih hemat bitrate dibanding H.264 di kualitas yang sama, tapi tidak semua perangkat, editor, atau platform bisa memutar/menerimanya. Dukungan encoder juga bergantung pada perangkat."+(sw?" Software H.265 (libx265) di browser sangat lambat dan berat di RAM; untuk 2K/4K sangat disarankan Hardware.":"");note.hidden=false}
@@ -5978,9 +5978,9 @@ function configuredTemplateCommand(){
   const vbv=document.getElementById("ffVbv");
   if(vbv)vbv.textContent=`Min ${min}M · Max ${max}M · Buffer ${buf}M`;
   if(ffCodec()==="hevc"){
-    return `-i {in1} -vf "${wxScaleExpr()},fps=${ffFps()}" -fps_mode cfr -c:v libx265 -preset slow -b:v ${min}M -maxrate ${max}M -bufsize ${buf}M -x265-params keyint=${ffFps()}:min-keyint=${ffFps()}:scenecut=0:level-idc=${wxHevcLevel()} -pix_fmt yuv420p -profile:v main -tag:v hvc1 -c:a copy out.mp4`;
+    return `-i {in1} -vf "${wxScaleExpr()},fps=${ffFps()}" -fps_mode cfr -c:v libx265 -preset fast -b:v ${min}M -maxrate ${max}M -bufsize ${buf}M -x265-params keyint=${ffFps()}:min-keyint=${ffFps()}:scenecut=0:level-idc=${wxHevcLevel()} -pix_fmt yuv420p -profile:v main -tag:v hvc1 -c:a copy out.mp4`;
   }
-  return `-i {in1} -vf "${wxScaleExpr()},fps=${ffFps()}" -fps_mode cfr -c:v libx264 -preset slow -b:v ${min}M -maxrate ${max}M -bufsize ${buf}M -g ${ffFps()} -keyint_min ${ffFps()} -sc_threshold 0 -pix_fmt yuv420p -profile:v high -level ${wxSwLevel()} -c:a copy out.mp4`;
+  return `-i {in1} -vf "${wxScaleExpr()},fps=${ffFps()}" -fps_mode cfr -c:v libx264 -preset fast -b:v ${min}M -maxrate ${max}M -bufsize ${buf}M -g ${ffFps()} -keyint_min ${ffFps()} -sc_threshold 0 -pix_fmt yuv420p -profile:v high -level ${wxSwLevel()} -c:a copy out.mp4`;
 }
 function renderTemplate(){
   el.ff1080Config.hidden=!is1080Tpl();
