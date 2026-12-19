@@ -912,6 +912,13 @@ details.guide summary{font:700 16px var(--display);letter-spacing:-.035em}
 #ffCard .ff-vbv{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px;margin:12px 0 0;padding:11px 13px;border:1px solid #30343a;border-radius:12px;background:#141619;font-size:12.5px}
 #ffCard .ff-vbv b{color:#c4c8cd;font-weight:700}
 #ffCard .ff-vbv span{color:#e8eaed;font-variant-numeric:tabular-nums}
+#ffCard .ff-vbv-select{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:4px;gap:6px;position:relative;isolation:isolate}
+#ffCard .ff-vbv-select .ff-vbv-pill{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;background:linear-gradient(180deg,#f2f3f4,#d7dbe0);border:1px solid transparent;box-shadow:0 2px 8px #0003;pointer-events:none;z-index:0;opacity:0;transform:translateX(0);transition:transform .32s cubic-bezier(.22,.8,.3,1),width .32s cubic-bezier(.22,.8,.3,1),height .32s cubic-bezier(.22,.8,.3,1),opacity .18s ease;will-change:transform,width}
+#ffCard .ff-vbv-select.has-pill .ff-vbv-pill{opacity:1}
+#ffCard .ff-vbv-select button{position:relative;z-index:1;min-width:0;padding:12px 8px;border:1px solid transparent;border-radius:10px;background:transparent;color:#aeb4bc;font:700 12px var(--body);letter-spacing:.06em;cursor:pointer;touch-action:manipulation;outline:none;box-shadow:none;transition:color .3s cubic-bezier(.4,0,.2,1),border-color .28s ease,transform .22s ease,box-shadow .28s ease}
+#ffCard .ff-vbv-select button:focus,#ffCard .ff-vbv-select button:focus-visible{outline:none;box-shadow:none;border-color:transparent}
+#ffCard .ff-vbv-select button.on{background:transparent;color:#111316;border-color:transparent}
+#ffCard .ff-vbv-select button:disabled{opacity:.4;cursor:not-allowed}
 
 /* Pemeriksa Video Lengkap */
 #inspectorCard .tool-file-pick{position:relative}
@@ -2018,13 +2025,15 @@ html.cf-has-session #cfAuthGate{display:none!important}
       <div class="ff-presets" id="ffPresets" role="group" aria-label="Pilihan cepat bitrate"><button type="button" data-rate="10">10</button><button type="button" data-rate="15">15</button><button type="button" data-rate="20">20</button><button type="button" data-rate="25">25</button><button type="button" data-rate="30">30</button></div>
       <p class="tool-note" id="ffBitrateHelp">Bitrate target dalam Mbps. Gunakan titik untuk angka desimal.</p>
       <div id="ffSoftwareConfig" hidden>
-        <div class="ff-vbv"><b>Dikunci otomatis</b><span id="ffVbv">Min 20M · Max 20M · Buffer 40M</span></div>
-        <p class="tool-note"><span id="ffSwDesc">Software memakai FFmpeg WebAssembly (libx264, preset slow, High L4.2, GOP 60, audio copy).</span> Cukup isi target; minrate = maxrate = target, buffer = minrate + maxrate.</p>
-        <div hidden aria-hidden="true">
-          <input id="ffMinBitrate" type="number" value="20">
-          <input id="ffMaxBitrate" type="number" value="20">
-          <input id="ffBufsize" type="number" value="40">
+        <div class="ff-vbv ff-vbv-select" role="group" aria-label="Pilih bitrate yang diatur">
+          <button type="button" class="on" id="ffSelectMin" aria-pressed="true">MIN BITRATE</button>
+          <button type="button" id="ffSelectMax" aria-pressed="false">MAX BITRATE</button>
         </div>
+        <p class="tool-note" id="ffVbv">Min 10M · Max 20M · Buffer 40M</p>
+        <p class="tool-note"><span id="ffSwDesc">Software memakai FFmpeg WebAssembly Multithread (libx264, preset slow, High profile, GOP mengikuti FPS, audio copy).</span> MIN mengatur -b:v, MAX mengatur -maxrate, dan buffer otomatis = MAX × 2.</p>
+        <input id="ffMinBitrate" type="hidden" value="10">
+        <input id="ffMaxBitrate" type="hidden" value="20">
+        <input id="ffBufsize" type="hidden" value="40">
       </div>
       <p class="tool-note" id="ffHwNote">Bitrate hardware hanya target. Encoder di browser yang mengatur detail kompresinya.</p>
     </div>
@@ -5671,9 +5680,9 @@ const TPL=[
 ];
 const SRC=[];
 for(const [cdn,w,c] of [
-  ["unpkg","https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/","https://unpkg.com/@ffmpeg/core@0.12.6/dist/"],
-  ["jsdelivr","https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/","https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/"]
-])for(const k of ["esm","umd"])SRC.push({tag:cdn+"/"+k,js:w+"ffmpeg.js",worker:w+"814.ffmpeg.js",core:c+k+"/ffmpeg-core.js",wasm:c+k+"/ffmpeg-core.wasm"});
+  ["unpkg","https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/","https://unpkg.com/@ffmpeg/core-mt@0.12.6/dist/"],
+  ["jsdelivr","https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/","https://cdn.jsdelivr.net/npm/@ffmpeg/core-mt@0.12.6/dist/"]
+])for(const k of ["esm","umd"])SRC.push({tag:cdn+"/"+k,js:w+"ffmpeg.js",worker:w+"814.ffmpeg.js",core:c+k+"/ffmpeg-core.js",wasm:c+k+"/ffmpeg-core.wasm",mtworker:c+k+"/ffmpeg-core.worker.js"});
 
 const el={};
 ["ffEngine","ffEngineText","ffLoad","ffFiles","ffFilesName","ffChips","ffMemNote","ffTpl","ffTplDesc","ff1080Config","ffMode","ffModeHelp","ffBitrate","ffMinBitrate","ffMaxBitrate","ffBufsize","ffSoftwareConfig","ffHwNote","ffManual","ffCmd","ffRecent","ffRun","ffStop","ffStatus","ffTime","ffBar","ffFill","ffCopy","ffLog","ffOut"].forEach(id=>el[id]=$(id));
@@ -5711,12 +5720,14 @@ async function loadEngine(){
         const f=new window.FFmpegWASM.FFmpeg();
         f.on("log",onLog);f.on("progress",onProg);
         setEngine("loading","Mengunduh mesin video (sekali saja, ±30 MB)…");
+        if(!window.crossOriginIsolated||typeof SharedArrayBuffer==="undefined")throw new Error("FFmpeg Multithread membutuhkan COOP/COEP dan SharedArrayBuffer. Buka situs melalui URL Cloudflare Worker.");
         const coreURL=await blobURL(src.core,"text/javascript");
         const wasmURL=await blobURL(src.wasm,"application/wasm",n=>setEngine("loading","Mengunduh mesin video… "+mb(n)));
+        const workerURL=await blobURL(src.mtworker,"text/javascript");
         const classWorkerURL=await blobURL(src.worker,"text/javascript");
-        setEngine("loading","Menyiapkan mesin…");
-        await f.load({coreURL,wasmURL,classWorkerURL});
-        inst=f;setEngine("ready","Mesin FFmpeg siap.");return f;
+        setEngine("loading","Menyiapkan mesin Multithread…");
+        await f.load({coreURL,wasmURL,workerURL,classWorkerURL});
+        inst=f;setEngine("ready","Mesin FFmpeg Multithread siap.");return f;
       }catch(e){errs.push(src.tag+": "+((e&&e.message)||String(e)))}
     }
     setEngine("error","Mesin gagal dimuat: "+errs.join(" | "));
@@ -5942,8 +5953,8 @@ function refreshResNote(){
 function refreshCodecUI(){
   const hv=ffCodec()==="hevc",sw=el.ffMode.value==="software",chip=document.getElementById("ffSpecCodec"),note=document.getElementById("ffCodecNote"),sd=document.getElementById("ffSwDesc");
   if(chip)chip.textContent=hv?"H.265":"H.264";
-  if(sd)sd.textContent=hv?"Software memakai FFmpeg WebAssembly (libx265, Main profile, tag hvc1, GOP = FPS, audio copy). Target bitrate dipakai sebagai maxrate, buffer = 2× target."
-    :"Software memakai FFmpeg WebAssembly (libx264, preset slow, High L4.2, GOP 60, audio copy). Cukup isi target; minrate = maxrate = target, buffer = minrate + maxrate.";
+  if(sd)sd.textContent=hv?"Software memakai FFmpeg WebAssembly Multithread (libx265, Main profile, tag hvc1, GOP = FPS, audio copy). Buffer = Max × 2."
+    :"Software memakai FFmpeg WebAssembly Multithread (libx264, preset slow, High profile, GOP mengikuti FPS, audio copy). Min menjadi bitrate target (-b:v), Max menjadi batas bitrate (-maxrate), buffer = Max × 2.";
   if(note){
     if(!hv)note.hidden=true;
     else{note.textContent="H.265 (HEVC) lebih hemat bitrate dibanding H.264 di kualitas yang sama, tapi tidak semua perangkat, editor, atau platform bisa memutar/menerimanya. Dukungan encoder juga bergantung pada perangkat."+(sw?" Software H.265 (libx265) di browser sangat lambat dan berat di RAM; untuk 2K/4K sangat disarankan Hardware.":"");note.hidden=false}
@@ -5958,19 +5969,18 @@ function refreshResUI(reset){
 }
 function is1080Tpl(){return true}
 function configuredTemplateCommand(){
-  const rate=Number(el.ffBitrate.value)||20;
+  const rate=Number(el.ffMode.value==="software"?((Number(el.ffMinBitrate.value)+Number(el.ffMaxBitrate.value))/2):el.ffBitrate.value)||20;
   if(el.ffMode.value!=="software")return `-i {in1} -vf ${wxScaleExpr()},fps=${ffFps()} -fps_mode cfr -c:v ${ffCodec()==="hevc"?"hevc":"h264"} -b:v ${rate}M -g ${ffFps()} -c:a copy out.mp4`;
-  const min=rate;
-  const max=rate;
-  const buf=min+max;
-  if(ffCodec()==="hevc"){
-    el.ffMinBitrate.value=String(min);el.ffMaxBitrate.value=String(max);el.ffBufsize.value=String(buf);
-    return `-i {in1} -vf ${wxScaleExpr()},fps=${ffFps()} -fps_mode cfr -c:v libx265 -preset ${ffRes().short>1080?"fast":"medium"} -b:v ${rate}M -maxrate:v ${max}M -bufsize:v ${buf}M -x265-params keyint=${ffFps()}:min-keyint=${ffFps()}:scenecut=0:level-idc=${wxHevcLevel()} -pix_fmt yuv420p -profile:v main -tag:v hvc1 -c:a copy out.mp4`;
-  }
-  el.ffMinBitrate.value=String(min);
-  el.ffMaxBitrate.value=String(max);
+  const min=Number(el.ffMinBitrate.value)||10;
+  const max=Number(el.ffMaxBitrate.value)||20;
+  const buf=max*2;
   el.ffBufsize.value=String(buf);
-  return `-i {in1} -vf ${wxScaleExpr()},fps=${ffFps()} -fps_mode cfr -c:v libx264 -preset ${ffRes().short>1080?"medium":"slow"} -b:v ${rate}M -minrate:v ${min}M -maxrate:v ${max}M -bufsize:v ${buf}M -g ${ffFps()} -keyint_min ${ffFps()} -sc_threshold 0 -pix_fmt yuv420p -profile:v high -level ${wxSwLevel()} -c:a copy out.mp4`;
+  const vbv=document.getElementById("ffVbv");
+  if(vbv)vbv.textContent=`Min ${min}M · Max ${max}M · Buffer ${buf}M`;
+  if(ffCodec()==="hevc"){
+    return `-i {in1} -vf "${wxScaleExpr()},fps=${ffFps()}" -fps_mode cfr -c:v libx265 -preset slow -b:v ${min}M -maxrate ${max}M -bufsize ${buf}M -x265-params keyint=${ffFps()}:min-keyint=${ffFps()}:scenecut=0:level-idc=${wxHevcLevel()} -pix_fmt yuv420p -profile:v main -tag:v hvc1 -c:a copy out.mp4`;
+  }
+  return `-i {in1} -vf "${wxScaleExpr()},fps=${ffFps()}" -fps_mode cfr -c:v libx264 -preset slow -b:v ${min}M -maxrate ${max}M -bufsize ${buf}M -g ${ffFps()} -keyint_min ${ffFps()} -sc_threshold 0 -pix_fmt yuv420p -profile:v high -level ${wxSwLevel()} -c:a copy out.mp4`;
 }
 function renderTemplate(){
   el.ff1080Config.hidden=!is1080Tpl();
@@ -5992,7 +6002,7 @@ function refreshModeUI(){
   const software=el.ffMode.value==="software";
   el.ffSoftwareConfig.hidden=!software;
   el.ffModeHelp.textContent=software
-    ? "Software (Lambat): untuk yang butuh kompresi sedikit atau downscale resolusi (misal 2K ke 1080p) dengan kualitas lebih terjaga. Bitrate dikunci (minrate = maxrate). Pakai CPU, jadi jauh lebih lambat dan butuh RAM besar, terutama di iPhone."
+    ? "Software Multithread: memakai CPU dengan beberapa thread sekaligus. Preset Medium; atur Min/Max sendiri, dan Buffer otomatis Max × 2."
     : "Hardware (Cepat): untuk yang butuh kompresi lebih kecil. Kualitas agak menurun. Bitrate hanya jadi target, bukan angka pasti.";
   el.ffRun.textContent=software?"Mulai Encoding Software":"Mulai Encoding Hardware";
   el.ffHwNote.hidden=software;
@@ -6006,7 +6016,7 @@ el.ffMode.addEventListener("change",refreshModeUI);
 document.querySelectorAll('input[name="ffCodecRadio"]').forEach(r=>r.addEventListener("change",()=>{refreshCodecUI();refreshConfiguredCommand()}));
 document.querySelectorAll('input[name="ffResRadio"]').forEach(r=>r.addEventListener("change",()=>{refreshResUI(true);refreshConfiguredCommand()}));
 document.querySelectorAll('input[name="ffFpsRadio"]').forEach(r=>r.addEventListener("change",()=>{refreshFpsUI();refreshConfiguredCommand()}));
-[el.ffBitrate,el.ffMinBitrate,el.ffMaxBitrate,el.ffBufsize].forEach(x=>x.addEventListener("input",refreshConfiguredCommand));
+[el.ffBitrate,el.ffMinBitrate,el.ffMaxBitrate].forEach(x=>x.addEventListener("input",refreshConfiguredCommand));
 el.ffManual.addEventListener("change",()=>{el.ffCmd.readOnly=!el.ffManual.checked});
 
 el.ffTpl.addEventListener("change",()=>{
@@ -6370,13 +6380,14 @@ async function run(){
   if(window.__wxUltraBusy){setStatus("Mesin FFmpeg sedang dipakai Patcher (Standard). Tunggu selesai.","err");return}
   let args;
   try{
-    const rate=Number(el.ffBitrate.value);
+    // Software target is derived from Min/Max; the large display is only the selected control value.
+    const min=Number(el.ffMinBitrate.value),max=Number(el.ffMaxBitrate.value);
+    const rate=el.ffMode.value==="software"?(min+max)/2:Number(el.ffBitrate.value);
     if(!files.length)throw new Error("Pilih satu file video dulu.");
     if(!Number.isFinite(rate)||rate<=0||rate>200)throw new Error("Bitrate harus di antara 0.1 sampai 200 Mbps.");
-    // Software mode: minrate = maxrate = target bitrate; VBV buffer = minrate + maxrate.
-    el.ffMinBitrate.value=String(rate);
-    el.ffMaxBitrate.value=String(rate);
-    el.ffBufsize.value=String(rate*2);
+    // Software mode: user-defined min/max; VBV buffer follows max × 2.
+    if(el.ffMode.value==="software"&&(!Number.isFinite(min)||!Number.isFinite(max)||min<0.1||max>200||min>max))throw new Error("Min/Max harus 0.1–200 Mbps dan Min tidak boleh lebih besar dari Max.");
+    el.ffBufsize.value=String(max*2);
     args=prepareArgs();
   }catch(e){setStatus(e.message,"err");return}
   try{args=prepareArgs()}catch(e){setStatus(e.message,"err");return}
@@ -9745,22 +9756,102 @@ start.addEventListener("click",async()=>{
   const radios=[...document.querySelectorAll('input[name="ffModeRadio"]')];
   radios.forEach(r=>r.addEventListener("change",()=>{if(r.checked){sel.value=r.value;sel.dispatchEvent(new Event("change"))}}));
   const fmt=n=>String(+Number(n).toFixed(2));
-  const cur=()=>{const v=Number(rate.value);return Number.isFinite(v)&&v>0?v:20};
-  function sync(){
-    const v=cur(),box=$("ffVbv");
-    if(box)box.textContent="Min "+fmt(v)+"M · Max "+fmt(v)+"M · Buffer "+fmt(v*2)+"M";
-    document.querySelectorAll("#ffPresets button").forEach(b=>b.classList.toggle("on",Number(b.dataset.rate)===v));
+  const minEl=$("ffMinBitrate"),maxEl=$("ffMaxBitrate"),minBtn=$("ffSelectMin"),maxBtn=$("ffSelectMax");
+  let selected="min";
+  /* Target hardware disimpan terpisah, supaya nilai Min/Max software tidak menimpa input bersama (#ffBitrate). */
+  let hwRate=Number(rate.value)>0?Number(rate.value):20;
+  const tabGroup=minBtn?.parentElement;
+  let tabPill=null;
+  if(tabGroup){
+    tabPill=document.createElement("i");tabPill.className="ff-vbv-pill";tabPill.setAttribute("aria-hidden","true");tabGroup.prepend(tabPill);
   }
-  function setRate(v){rate.value=fmt(Math.min(200,Math.max(0.1,v)));rate.dispatchEvent(new Event("input",{bubbles:true}));sync()}
-  $("ffRateDown").addEventListener("click",()=>setRate(cur()-1));
-  $("ffRateUp").addEventListener("click",()=>setRate(cur()+1));
+  function moveTabPill(animate=true){
+    if(!tabGroup||!tabPill)return;
+    const active=selected==="min"?minBtn:maxBtn;if(!active)return;
+    if(!animate)tabPill.style.transition="none";
+    tabPill.style.left="0px";
+    tabPill.style.top=active.offsetTop+"px";
+    tabPill.style.width=active.offsetWidth+"px";
+    tabPill.style.height=active.offsetHeight+"px";
+    tabPill.style.transform="translateX("+active.offsetLeft+"px)";
+    if(!animate){void tabPill.offsetWidth;tabPill.style.transition=""}
+    tabGroup.classList.add("has-pill");
+  }
+  const chosen=()=>selected==="min"?minEl:maxEl;
+  const read=(el,fallback)=>{const n=Number(el?.value);return Number.isFinite(n)&&n>0?n:fallback};
+  function sync(animate=false){
+    const min=read(minEl,10),max=read(maxEl,20),buf=max*2,box=$("ffVbv");
+    if(box)box.textContent="Min "+fmt(min)+"M · Max "+fmt(max)+"M · Buffer "+fmt(buf)+"M";
+    if($("ffBufsize"))$("ffBufsize").value=String(buf);
+    if(sel.value==="software"){
+      rate.value=fmt(read(chosen(),selected==="min"?10:20));
+    }else{
+      rate.value=fmt(hwRate);rate.dataset.target=rate.value;
+    }
+    const label=rate.closest(".ff-rate")?.previousElementSibling;
+    if(label)label.textContent=sel.value==="software"?(selected==="min"?"Minimum bitrate":"Maximum bitrate"):"Target bitrate";
+    minBtn?.classList.toggle("on",selected==="min");maxBtn?.classList.toggle("on",selected==="max");
+    minBtn?.setAttribute("aria-pressed",String(selected==="min"));maxBtn?.setAttribute("aria-pressed",String(selected==="max"));
+    moveTabPill(animate);
+    document.querySelectorAll("#ffPresets button").forEach(b=>b.classList.toggle("on",Number(b.dataset.rate)===Number(rate.value)));
+  }
+  function select(which){if(selected===which)return;selected=which;sync(true)}
+  minBtn?.addEventListener("click",()=>select("min"));maxBtn?.addEventListener("click",()=>select("max"));
+  sel.addEventListener("change",()=>{sync(true);minEl.dispatchEvent(new Event("input",{bubbles:true}))});
+  function setRate(v){
+    if(sel.value!=="software"){
+      const next=Math.min(200,Math.max(0.1,v));
+      rate.value=fmt(next);rate.dataset.target=rate.value;hwRate=next;
+      rate.dispatchEvent(new Event("input",{bubbles:true}));
+      document.querySelectorAll("#ffPresets button").forEach(b=>b.classList.toggle("on",Number(b.dataset.rate)===Number(rate.value)));
+      return;
+    }
+    const other=selected==="min"?read(maxEl,20):read(minEl,10);
+    const next=selected==="min"?Math.min(other,Math.max(0.1,v)):Math.min(200,Math.max(other,v));
+    chosen().value=fmt(next);
+    sync(true);
+    // Rebuild the command from the two independent values; do not write through the display input.
+    const ev=new Event("input",{bubbles:true});chosen().dispatchEvent(ev);
+  }
+  const baseRate=()=>sel.value==="software"?read(chosen(),10):read(rate,hwRate);
+  $("ffRateDown").addEventListener("click",()=>setRate(baseRate()-1));
+  $("ffRateUp").addEventListener("click",()=>setRate(baseRate()+1));
   document.querySelectorAll("#ffPresets button").forEach(b=>b.addEventListener("click",()=>setRate(Number(b.dataset.rate))));
-  rate.addEventListener("input",sync);sync();
+  // Hardware has its own target. Software uses the same visible field to edit only the selected bound.
+  rate.addEventListener("input",()=>{
+    const n=Number(rate.value);
+    if(sel.value!=="software"){rate.dataset.target=rate.value;if(Number.isFinite(n)&&n>0)hwRate=n;return}
+    if(!Number.isFinite(n)||n<=0)return;
+    const other=selected==="min"?read(maxEl,20):read(minEl,10);
+    if(selected==="min"&&n<=other)minEl.value=fmt(n);
+    else if(selected==="max"&&n>=other&&n<=200)maxEl.value=fmt(n);
+    const typed=rate.value;
+    sync(false);
+    rate.value=typed; // jangan memotong input saat pengguna masih mengetik
+  });
+  rate.addEventListener("change",()=>{
+    if(sel.value!=="software")return;
+    const n=Number(rate.value),other=selected==="min"?read(maxEl,20):read(minEl,10);
+    if(Number.isFinite(n)&&n>0){
+      const v=selected==="min"?Math.min(other,Math.min(200,n)):Math.min(200,Math.max(other,n));
+      chosen().value=fmt(v);
+    }
+    sync(false);
+  });
+  [minEl,maxEl].forEach(x=>x&&x.addEventListener("input",sync));
+  document.querySelectorAll('input[name="ffResRadio"]').forEach(r=>r.addEventListener("change",()=>{
+    /* refreshResUI sudah menulis default resolusi ke #ffBitrate; simpan sebagai target hardware. */
+    if(sel.value==="software"){const d=Number(rate.value);if(d>0)hwRate=d;sync(false)}
+  }));
+  sync();
+  if(tabGroup&&window.ResizeObserver)new ResizeObserver(()=>moveTabPill(false)).observe(tabGroup);
+  window.addEventListener("resize",()=>moveTabPill(false),{passive:true});
   new MutationObserver(()=>{
     const busy=run.disabled;
     radios.forEach(x=>x.disabled=busy);
     document.querySelectorAll('input[name="ffFpsRadio"],input[name="ffResRadio"],input[name="ffCodecRadio"]').forEach(x=>x.disabled=busy);
     $("ffRateDown").disabled=busy;$("ffRateUp").disabled=busy;rate.readOnly=busy;
+    minBtn.disabled=busy;maxBtn.disabled=busy;
     document.querySelectorAll("#ffPresets button").forEach(x=>x.disabled=busy);
   }).observe(run,{attributes:true,attributeFilter:["disabled"]});
 })();
@@ -9857,7 +9948,8 @@ start.addEventListener("click",async()=>{
   }catch(e){}
   function snap(){
     NAMES.forEach(function(n){var c=document.querySelector('input[name="'+n+'"]:checked');if(c)prefs[n]=c.value});
-    var b=document.getElementById("ffBitrate"),x=b?Number(b.value):NaN;if(isFinite(x)&&x>0)prefs.ffBitrate=x;
+    var m=document.getElementById("ffMode"),b=document.getElementById("ffBitrate"),x=b?Number(b.value):NaN;
+    if(m&&m.value!=="software"&&isFinite(x)&&x>0)prefs.ffBitrate=x;
     save(prefs)}
   document.addEventListener("change",function(e){var t=e.target;if(t&&t.type==="radio"&&NAMES.indexOf(t.name)>-1)setTimeout(snap,0)});
   document.addEventListener("input",function(e){if(e.target&&e.target.id==="ffBitrate")snap()});
