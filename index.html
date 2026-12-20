@@ -5688,6 +5688,8 @@ const el={};
 ["ffEngine","ffEngineText","ffLoad","ffFiles","ffFilesName","ffChips","ffMemNote","ffTpl","ffTplDesc","ff1080Config","ffMode","ffModeHelp","ffBitrate","ffMinBitrate","ffMaxBitrate","ffBufsize","ffSoftwareConfig","ffHwNote","ffManual","ffCmd","ffRecent","ffRun","ffStop","ffStatus","ffTime","ffBar","ffFill","ffCopy","ffLog","ffOut"].forEach(id=>el[id]=$(id));
 const RECENT_KEY="wanxzyy_ffmpeg_recent_v1";
 let inst=null,loading=null,files=[],names=[],written=new Map(),busy=false,stopped=false,dirty=false,urls=[],tick=null,t0=0,logLines=[],logTimer=null,curTpl=null,wasmBase=0,activeHardwareConversion=null,mediumOnProgress=null;
+/* Software/CPU: token generasi run (cegah run lama menimpa run baru setelah Stop) + penanda crash engine yang NYATA. */
+let runSeq=0,crashSeen=false;
 
 const setEngine=(state,text)=>{el.ffEngine.dataset.state=state;el.ffEngineText.textContent=text;el.ffLoad.hidden=el.ffMode?.value!=="software"||state==="ready"||state==="loading";el.ffLoad.textContent=state==="error"?"Coba lagi":"Muat mesin"};
 const setStatus=(t,cls="")=>{try{window.__diag&&window.__diag.push((cls==="err"?"[ff ERR] ":"[ff] ")+t)}catch(e){}el.ffStatus.textContent=t;el.ffStatus.className=cls};
@@ -5702,10 +5704,31 @@ async function blobURL(u,type,onBytes){
   return URL.createObjectURL(new Blob(parts,{type}));
 }
 
+/* Aset engine (±30 MB) dicache per sumber: reset/stop tidak perlu unduh ulang dan Blob URL tidak bocor tiap muat ulang. */
+const assetCache=new Map(),LOAD_TIMEOUT_MS=150000;
+function dropAssets(tag){const a=assetCache.get(tag);if(!a)return;assetCache.delete(tag);for(const u of Object.values(a)){try{URL.revokeObjectURL(u)}catch{}}}
+async function getAssets(src){
+  const hit=assetCache.get(src.tag);if(hit)return hit;
+  const rs=await Promise.allSettled([
+    blobURL(src.core,"text/javascript"),
+    blobURL(src.wasm,"application/wasm",n=>setEngine("loading","Mengunduh mesin video… "+mb(n))),
+    blobURL(src.mtworker,"text/javascript"),
+    blobURL(src.worker,"text/javascript")]);
+  const bad=rs.find(r=>r.status==="rejected");
+  if(bad){rs.forEach(r=>{if(r.status==="fulfilled"){try{URL.revokeObjectURL(r.value)}catch{}}});throw bad.reason}
+  const [coreURL,wasmURL,workerURL,classWorkerURL]=rs.map(r=>r.value);
+  const a={coreURL,wasmURL,workerURL,classWorkerURL};assetCache.set(src.tag,a);return a;
+}
+function withTimeout(p,ms,msg){let t;return Promise.race([p,new Promise((_,rej)=>{t=setTimeout(()=>rej(new Error(msg)),ms)})]).finally(()=>clearTimeout(t))}
+
 /* log (dibatch supaya tidak berat) */
 function flushLog(){logTimer=null;const v=logLines.slice(-500).join("\n");el.ffLog.textContent=v;el.ffLog.scrollTop=el.ffLog.scrollHeight}
 function addLog(line){try{window.__diag&&window.__diag.push("[ffmpeg] "+line)}catch(e){}logLines.push(line);if(logLines.length>2000)logLines=logLines.slice(-1000);if(!logTimer)logTimer=setTimeout(flushLog,120)}
-const onLog=({message})=>addLog(message);
+/* ffmpeg.wasm mengakhiri SETIAP exec() lewat exit_program() -> abort(). Di core-mt pesannya "Aborted()" (kosong), sedangkan filter
+   di bind.js hanya membuang "Aborted(native code called abort())". Jadi "Aborted()" = penutup normal; crash nyata punya pesan
+   ("Aborted(OOM)", "Aborted(Assertion failed…)") dan/atau exit code -1 (Module.ret tidak sempat diisi). */
+const isBenignAbort=m=>/^Aborted\(\s*(native code called abort\(\))?\s*\)\s*$/.test(m);
+const onLog=({message})=>{const m=String(message);if(/^Aborted\(/.test(m)&&!isBenignAbort(m))crashSeen=true;addLog(message)};
 const onProg=({progress})=>{if(busy&&Number.isFinite(progress)&&progress>0&&progress<=1)setBar(progress*100);if(typeof mediumOnProgress==="function"&&Number.isFinite(progress)&&progress>0&&progress<=1)mediumOnProgress(progress)};
 
 async function loadEngine(){
@@ -5714,21 +5737,24 @@ async function loadEngine(){
   loading=(async()=>{
     const errs=[];
     for(const src of SRC){
+      let f=null;
       try{
         setEngine("loading","Memuat mesin FFmpeg…");
-        if(!(window.FFmpegWASM&&window.FFmpegWASM.FFmpeg))await loadScript(src.js);
-        const f=new window.FFmpegWASM.FFmpeg();
-        f.on("log",onLog);f.on("progress",onProg);
-        setEngine("loading","Mengunduh mesin video (sekali saja, ±30 MB)…");
         if(!window.crossOriginIsolated||typeof SharedArrayBuffer==="undefined")throw new Error("FFmpeg Multithread membutuhkan COOP/COEP dan SharedArrayBuffer. Buka situs melalui URL Cloudflare Worker.");
-        const coreURL=await blobURL(src.core,"text/javascript");
-        const wasmURL=await blobURL(src.wasm,"application/wasm",n=>setEngine("loading","Mengunduh mesin video… "+mb(n)));
-        const workerURL=await blobURL(src.mtworker,"text/javascript");
-        const classWorkerURL=await blobURL(src.worker,"text/javascript");
+        if(!(window.FFmpegWASM&&window.FFmpegWASM.FFmpeg))await loadScript(src.js);
+        f=new window.FFmpegWASM.FFmpeg();
+        f.on("log",onLog);f.on("progress",onProg);
+        if(!assetCache.has(src.tag))setEngine("loading","Mengunduh mesin video (sekali saja, ±30 MB)…");
+        const {coreURL,wasmURL,workerURL,classWorkerURL}=await getAssets(src);
         setEngine("loading","Menyiapkan mesin Multithread…");
-        await f.load({coreURL,wasmURL,workerURL,classWorkerURL});
+        await withTimeout(f.load({coreURL,wasmURL,workerURL,classWorkerURL}),LOAD_TIMEOUT_MS,"Waktu menyiapkan mesin habis ("+Math.round(LOAD_TIMEOUT_MS/1000)+" dtk)");
         inst=f;setEngine("ready","Mesin FFmpeg Multithread siap.");return f;
-      }catch(e){errs.push(src.tag+": "+((e&&e.message)||String(e)))}
+      }catch(e){
+        /* instance gagal jangan dibiarkan hidup (worker + heap 1 GB yatim); aset sumber ini mungkin korup -> unduh ulang nanti */
+        if(f){try{f.terminate()}catch{}}
+        dropAssets(src.tag);
+        errs.push(src.tag+": "+((e&&e.message)||String(e)));
+      }
     }
     setEngine("error","Mesin gagal dimuat: "+errs.join(" | "));
     throw new Error("Mesin FFmpeg gagal dimuat. ("+errs.join(" | ")+")");
@@ -6037,6 +6063,25 @@ function renderRecent(){
   for(const c of getRecent()){const b=document.createElement("button");b.type="button";b.textContent=c;b.title=c;b.addEventListener("click",()=>{el.ffCmd.value=c;dirty=true});el.ffRecent.append(b)}
 }
 
+/* Validasi struktur MP4 hasil ffmpeg (sebelum tag verifikasi ditambahkan): ftyp pertama, ada moov & mdat, semua box muat dan pas sampai akhir file. */
+function wxValidMp4(u8){
+  try{
+    const n=u8.length;if(n<32)return false;
+    const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);
+    let p=0,ftyp=false,moov=false,mdat=false;
+    while(p+8<=n){
+      let size=dv.getUint32(p),hdr=8;
+      const t=String.fromCharCode(u8[p+4],u8[p+5],u8[p+6],u8[p+7]);
+      if(size===1){if(p+16>n)return false;size=dv.getUint32(p+8)*4294967296+dv.getUint32(p+12);hdr=16}
+      else if(size===0)size=n-p;
+      if(size<hdr||p+size>n)return false;
+      if(p===0&&t!=="ftyp")return false;
+      if(t==="ftyp")ftyp=true;else if(t==="moov")moov=true;else if(t==="mdat")mdat=true;
+      p+=size;
+    }
+    return ftyp&&moov&&mdat&&p===n;
+  }catch{return false}
+}
 /* jalankan */
 const MIME={mp4:"video/mp4",m4v:"video/mp4",mov:"video/quicktime",webm:"video/webm",mkv:"video/x-matroska",m4a:"audio/mp4",mp3:"audio/mpeg",wav:"audio/wav",aac:"audio/aac",ogg:"audio/ogg",gif:"image/gif",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",txt:"text/plain"};
 function setBusy(b){
@@ -6391,34 +6436,43 @@ async function run(){
     args=prepareArgs();
   }catch(e){setStatus(e.message,"err");return}
   try{args=prepareArgs()}catch(e){setStatus(e.message,"err");return}
-  stopped=false;setBusy(true);setBar(NaN);
+  stopped=false;const my=++runSeq,stale=()=>my!==runSeq;setBusy(true);setBar(NaN);
   logLines=["$ ffmpeg "+args.join(" ")];if(autoNote)logLines.push("("+autoNote+")");flushLog();el.ffOut.innerHTML="";urls.splice(0).forEach(u=>URL.revokeObjectURL(u));
   try{
     setStatus("Memuat mesin…");
     const f=await loadEngine();
+    if(stale())throw new Error("STOPPED");
     await syncInputs(f);
+    if(stale())throw new Error("STOPPED");
     await clearOutputs(f);
+    if(stale())throw new Error("STOPPED");
     setStatus("Memproses…");setBar(NaN);
+    crashSeen=false;
     let code=await f.exec(args);
-    if(stopped)throw new Error("STOPPED");
+    if(stale())throw new Error("STOPPED");
     {const ci=args.indexOf("-c:a");
      if(code!==0&&ci>=0&&args[ci+1]==="copy"&&logLines.some(l=>/Could not find tag for codec|not currently supported in container|Error (initializing|opening) (the )?(muxer|output)/i.test(l))){
        addLog("Audio copy tidak kompatibel dengan MP4. Mengulang dengan audio AAC 192k…");flushLog();
        setStatus("Audio tidak kompatibel, mengulang dengan AAC…");
        await clearOutputs(f);
        const a2=args.slice();a2.splice(ci,2,"-c:a","aac","-b:a","192k");
+       crashSeen=false;
        code=await f.exec(a2);
-       if(stopped)throw new Error("STOPPED");
+       if(stale())throw new Error("STOPPED");
      }}
-    if(logLines.some(l=>/^Aborted\(/.test(l))){
+    /* exit code -1 = exit_program() tidak pernah jalan = crash nyata. "Aborted()" kosong + kode asli (0/1/69/255) = exec selesai normal. */
+    if(code===-1||(code!==0&&crashSeen)){
       flushLog();resetEngine("Mesin FFmpeg berhenti (Aborted). Dimuat ulang otomatis saat dijalankan lagi.");
       setBar(0);setStatus("Perintah gagal dan mesin di-reset (Aborted). Periksa perintahnya lalu jalankan lagi.","err");return;
     }
-    const outs=[];
+    const outs=[],invalid=[];
     for(const n of await listOutputs(f)){
-      try{const d=await f.readFile(n);if(d&&d.length)outs.push({name:n,data:d})}catch{}
+      try{const d=await f.readFile(n);if(d&&d.length){if(/\.mp4$/i.test(n)&&!wxValidMp4(d))invalid.push(n);else outs.push({name:n,data:d})}}catch{}
       try{await f.deleteFile(n)}catch{}
     }
+    if(crashSeen)resetEngine("Mesin FFmpeg dimuat ulang otomatis saat dijalankan lagi.");
+    if(invalid.length){addLog("Output tidak valid dan dibuang: "+invalid.join(", ")+" (struktur MP4 tidak lengkap/terpotong).");
+      if(!outs.length){flushLog();setBar(0);setStatus("Output MP4 tidak valid (terpotong atau rusak). Jalankan lagi.","err");return}}
     flushLog();
     const rawCmd=el.ffCmd.value.trim();
     if(outs.length){
@@ -6434,17 +6488,18 @@ async function run(){
       setBar(100);setStatus("Selesai, tapi tidak ada file hasil. Pastikan perintah menulis ke file output (misalnya out.mp4).","err");
     }
   }catch(e){
+    if(stale())return; /* run lama setelah Stop: UI sudah ditangani stop() / dimiliki run baru */
     flushLog();setBar(0);
     if(stopped||e.message==="STOPPED")setStatus("Dihentikan.","err");
     else{
       if(inst&&/abort|terminated|memory|out of bounds|unreachable/i.test(e.message||""))resetEngine("Mesin FFmpeg error. Dimuat ulang otomatis saat dijalankan lagi.");
       setStatus(e.message||"Gagal menjalankan perintah.","err");
     }
-  }finally{setBusy(false)}
+  }finally{if(!stale())setBusy(false)}
 }
 function resetEngine(msg){
   if(inst){try{inst.terminate()}catch{}inst=null}
-  written.clear();setEngine("idle",msg);
+  crashSeen=false;written.clear();setEngine("idle",msg);
 }
 /* Mesin dipakai bersama Local Forge > Medium (1 instance, tidak dimuat 2x) */
 async function runMediumCopy(file,scale,onProgress){
@@ -6484,7 +6539,7 @@ async function runMediumCopy(file,scale,onProgress){
 window.__wxFfmpeg={load:loadEngine,runMedium:runMediumCopy,reset:m=>resetEngine(m||"Mesin FFmpeg dimuat ulang otomatis saat dijalankan lagi.")};
 async function stop(){
   if(!busy)return;
-  stopped=true;
+  stopped=true;runSeq++;
   if(activeHardwareConversion){
     try{await activeHardwareConversion.cancel()}catch{}
     activeHardwareConversion=null;
