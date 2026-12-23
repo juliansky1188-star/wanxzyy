@@ -7104,7 +7104,7 @@ applyEngineStatus();applyMode();
 /* Pengumuman popup awal dihapus agar pengunjung langsung menuju login/registrasi. */
 
 /* ---- Cloud Forge: tambahkan tag Method By → @wanx.prstt ke hasil server; alur server tetap ---- */
-async function tagCloudBlob(blob,tag){
+async function tagCloudBlob(blob,tag,includeCommentTag=false){
   tag=tag||"Method By → @wanx.prstt";
   const buf=new Uint8Array(await blob.arrayBuffer());
   const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
@@ -7139,16 +7139,18 @@ async function tagCloudBlob(blob,tag){
 
   const textBytes=new TextEncoder().encode(tag);
   const tooAtom=()=>mk("\u00a9too",mk("data",u32(1),u32(0),textBytes));
+  const cmtAtom=()=>mk("\u00a9cmt",mk("data",u32(1),u32(0),textBytes));
+  const metadataAtoms=()=>includeCommentTag?[tooAtom(),cmtAtom()]:[tooAtom()];
   const makeMeta=()=>mk("meta",u32(0),
     mk("hdlr",u32(0),u32(0),new Uint8Array([109,100,105,114]),new Uint8Array(13)),
-    mk("ilst",tooAtom()));
+    mk("ilst",...metadataAtoms()));
   const makeUdta=()=>mk("udta",makeMeta());
   /* Semua ©cmt dihapus saat ©too disisipkan. */
   const CMT="\u00a9cmt",isCmt=t=>t.slice(1)==="cmt";
 
   function rebuildIlst(box){
     const children=list(box.s+box.h,box.e).filter(c=>c.type!=="\u00a9too"&&!isCmt(c.type)).map(slice);
-    children.push(tooAtom());
+    children.push(...metadataAtoms());
     return mk("ilst",...children);
   }
   function rebuildMeta(box){
@@ -7161,7 +7163,7 @@ async function tagCloudBlob(blob,tag){
       if(c.type==="ilst"&&!found){found=true;return rebuildIlst(c)}
       return rebuildOffsetsOnly(c,0)||slice(c);
     });
-    if(!found)out.push(mk("ilst",tooAtom()));
+    if(!found)out.push(mk("ilst",...metadataAtoms()));
     return mk("meta",prefix,...out);
   }
   function rebuildUdta(box){
@@ -7224,18 +7226,7 @@ async function tagCloudBlob(blob,tag){
   const before=rebuildMoov(0);
   const delta=(mdat&&moov.s<mdat.s)?before.length-(moov.e-moov.s):0;
   const updated=delta?rebuildMoov(delta):before;
-  /* Jaring pengaman: ©cmt yang masih tersisa di posisi apa pun (moov maupun kotak top-level selain mdat)
-     diubah jadi kotak "free" kosong (ukuran sama, offset aman). Isi mdat tidak dipindai. */
-  const scrub=u=>{
-    for(let p=4;p+4<=u.length;p++){
-      if(u[p]===0xa9&&u[p+1]===0x63&&u[p+2]===0x6d&&u[p+3]===0x74){
-        const sz=((u[p-4]<<24)|(u[p-3]<<16)|(u[p-2]<<8)|u[p-1])>>>0;
-        if(sz>=12&&p-4+sz<=u.length){u.set([0x66,0x72,0x65,0x65],p);u.fill(0,p+4,p-4+sz)}
-      }
-    }
-  };
-  scrub(updated);
-  for(const b of tops){if(b!==moov&&b.type!=="mdat")scrub(buf.subarray(b.s,b.e))}
+  /* ©cmt dipertahankan hanya saat includeCommentTag aktif; payload mdat tidak diubah. */
   const parts=tops.map(b=>b===moov?updated:slice(b));
   return new Blob(parts,{type:blob.type||"video/mp4"});
 }
@@ -7594,8 +7585,11 @@ async function cloudHQProcess(file){
     const blob=await response.blob();
     if(!blob.size)throw new Error("Server mengembalikan file MP4 kosong.");
     checkCancelled();
+    say("MP4 diterima. Menambahkan metadata ©too…");progress(97);
+    const taggedBlob=await tagCloudBlob(blob,"Method By → @wanx.prstt");
+    checkCancelled();
     setHQIndeterminate(false);stage(hq,"done");stage(enc,"skip");progress(98);say("High Quality selesai. Menyiapkan hasil MP4…");
-    return blob.type==="video/mp4"?blob:new Blob([blob],{type:"video/mp4"});
+    return taggedBlob;
   }finally{setHQIndeterminate(false);ctl.aborters.delete(abort)}
 }
 async function cloudForgeProcess(file){
