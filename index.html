@@ -781,6 +781,8 @@ body{background:radial-gradient(ellipse at 50% -18%,#292d32 0,transparent 48%),v
 .pct strong i{font-size:21px;color:#9da3ab}
 .pct>span{font-size:12.5px;color:#b2b7be}
 .bar{height:9px;background:#2a2e33;border:1px solid #343940}
+/* High Quality: estimasi progres frontend, bukan progres asli dari backend. */
+#proc.hq-indeterminate .bar .fill{animation:none!important}
 .fill{background:linear-gradient(90deg,#aeb4bc,#f2f3f5);box-shadow:0 0 12px #ffffff24}
 .steps{margin:23px 0 5px;gap:5px}
 .step{grid-template-columns:32px minmax(0,1fr) auto;gap:13px;padding:13px 12px;border:1px solid #292d32;border-radius:14px;background:#15171a}
@@ -4324,6 +4326,24 @@ let progTarget=0,progCur=0,progRaf=0,progLast=0;
 const progPaint=()=>{fill.style.transform="scaleX("+(progCur/100)+")";pctNum.textContent=Math.round(progCur);fill.parentElement.setAttribute("aria-valuenow",Math.round(progCur))};
 const progTick=t=>{const dt=Math.min(64,t-(progLast||t));progLast=t;progCur+=(progTarget-progCur)*(1-Math.pow(0.001,dt/400));if(Math.abs(progTarget-progCur)<0.05)progCur=progTarget;progPaint();if(progCur!==progTarget)progRaf=requestAnimationFrame(progTick);else{progRaf=0;progLast=0}};
 const progress=n=>{const v=Math.max(0,Math.min(100,n));progTarget=v;if(v===0||v<progCur-30){progCur=v;progPaint();return}if(!progRaf)progRaf=requestAnimationFrame(progTick)};
+let hqEstimateTimer=0,hqEstimateStarted=0;
+function setHQIndeterminate(active){
+  if(hqEstimateTimer){clearInterval(hqEstimateTimer);hqEstimateTimer=0}
+  proc.classList.toggle("hq-indeterminate",!!active);
+  if(active){
+    if(progRaf)cancelAnimationFrame(progRaf);progRaf=0;progLast=0;
+    progCur=12;progTarget=12;progPaint();hqEstimateStarted=Date.now();
+    /* Estimasi melambat mendekati 96%; 100% hanya setelah Blob diterima. */
+    hqEstimateTimer=setInterval(()=>{
+      const elapsed=(Date.now()-hqEstimateStarted)/1000;
+      const estimate=Math.min(96,12+84*(1-Math.exp(-elapsed/38)));
+      progress(estimate);
+    },700);
+  }else{
+    if(progRaf)cancelAnimationFrame(progRaf);progRaf=0;progLast=0;
+    progPaint();
+  }
+}
 const LABEL={wait:"Menunggu",active:"Berjalan",done:"Selesai",skip:"Dilewati",fail:"Gagal"};
 const stepFor=l=>/^(HQ|Hasil HQ)/.test(l)?hq:enc;
 const KIND={upload:"Upload",server:"Server memproses",download:"Mengunduh"};
@@ -7565,7 +7585,7 @@ async function cloudHQProcess(file){
   const controller=new AbortController();
   const abort=()=>controller.abort();ctl.aborters.add(abort);
   try{
-    ctl.phase="server";say("High Quality sedang memproses video di server…");progress(12);
+    ctl.phase="server";say("High Quality sedang memproses video di server…");progress(12);setHQIndeterminate(true);
     let response;
     try{response=await fetch(WANXZYY_HQ_ENDPOINT,{method:"POST",body:formData,signal:controller.signal})}
     catch(e){if(ctl.cancelled||e.name==="AbortError")throw cancelledError();throw new Error("Tidak dapat menghubungi Wanxzyy Server API: "+(e.message||"koneksi gagal"))}
@@ -7574,9 +7594,9 @@ async function cloudHQProcess(file){
     const blob=await response.blob();
     if(!blob.size)throw new Error("Server mengembalikan file MP4 kosong.");
     checkCancelled();
-    stage(hq,"done");stage(enc,"skip");progress(98);say("High Quality selesai. Menyiapkan hasil MP4…");
+    setHQIndeterminate(false);stage(hq,"done");stage(enc,"skip");progress(98);say("High Quality selesai. Menyiapkan hasil MP4…");
     return blob.type==="video/mp4"?blob:new Blob([blob],{type:"video/mp4"});
-  }finally{ctl.aborters.delete(abort)}
+  }finally{setHQIndeterminate(false);ctl.aborters.delete(abort)}
 }
 async function cloudForgeProcess(file){
   if(getMode()==="hq")return cloudHQProcess(file);
