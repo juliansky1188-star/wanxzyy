@@ -1731,7 +1731,8 @@ html.cf-has-session #cfAuthGate{display:none!important}
 
     <div id="engineBox">
     <span class="label" id="modeLabel">Engine</span>
-    <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="radiogroup" aria-labelledby="modeLabel">
+    <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="radiogroup" aria-labelledby="modeLabel">
+      <label><input type="radio" name="mode" value="hq"><span><b class="fn"><i class="fdot" data-state="active"></i>High Quality</b></span></label>
       <label><input type="radio" name="mode" value="enc"><span><b class="fn"><i class="fdot" data-state="active"></i>Pro</b></span></label>
       <label><input type="radio" name="mode" value="both" checked><span><b class="fn"><i class="fdot" data-state="active"></i>Ultra</b></span></label>
     </div>
@@ -4310,7 +4311,8 @@ const mb=n=>(n/1048576).toFixed(1)+" MB";
 /* Teks status memakai nama engine: Pro = 1 tahap, Ultra = 2 tahap (1/2 lalu 2/2). */
 function friendlyStatus(s){
   if(typeof s!=="string")return s;
-  const pro=document.querySelector('input[name="mode"]:checked')?.value==="enc",n=pro?"Pro":"Ultra",one=pro?n:n+" 1/2",two=pro?n:n+" 2/2";
+  const mode=document.querySelector('input[name="mode"]:checked')?.value||"both";
+  const pro=mode==="enc",hqMode=mode==="hq",n=hqMode?"High Quality":pro?"Pro":"Ultra",one=pro||hqMode?n:n+" 1/2",two=pro||hqMode?n:n+" 2/2";
   return s.replace("Mengirim hasil HQ ke encoder…",pro?"Mengirim video ke server…":n+" 2/2: mengirim hasil…")
     .replace("Mengirim video ke encoder…","Mengirim video ke server…")
     .replace("Encode selesai. Mengunduh hasil akhir…",two+" selesai. Mengunduh hasil akhir…")
@@ -7036,12 +7038,13 @@ async function cleanup(id){fetch(`${API}/cleanup/${encodeURIComponent(id)}`,{met
 })();
 const modeEls=document.querySelectorAll('input[name="mode"]');
 const MODES={
+  hq:"<b>High Quality:</b> Diproses melalui Wanxzyy Server API (Senze HQ). Hasil MP4 diterima langsung tanpa encode ulang.",
   both:"<b>Ultra:</b> HQ Method lalu Encode, diproses di server Cloud Forge.",
   enc:"<b>Pro:</b> Encode saja, diproses di server Cloud Forge."
 };
 const getMode=()=>document.querySelector('input[name="mode"]:checked')?.value||"both";
 /* STATUS ENGINE: "active" | "maintenance" | "soon". Ubah nilainya di sini. Engine non-aktif tetap bisa dipilih, tapi tombol Proses terkunci. */
-const ENGINE_STATUS={local:{medium:"off",pro:"off",ultra:"active"},cloud:{enc:"active",both:"active"}};
+const ENGINE_STATUS={local:{medium:"off",pro:"off",ultra:"active"},cloud:{hq:"active",enc:"active",both:"active"}};
 const ENGINE_STATUS_TEXT={active:"Active",maintenance:"Perbaikan",soon:"Segera hadir",off:"Nonaktif"};
 const forgeEls=document.querySelectorAll('input[name="forge"]');
 const getForge=()=>document.querySelector('input[name="forge"]:checked')?.value||"cloud";
@@ -7548,10 +7551,35 @@ async function cfAckJob(jobId,routes){
   }
   return false;
 }
-/* Cloud Forge via API Kuronai. Pro = /upload/ · Ultra = /uploaden/ lalu /upload/.
-   CF_ENCODE_VIDEO: nilai lama tidak tersimpan di file ini, "true" adalah asumsi dari nama parameter. */
+/* Cloud Forge: High Quality memakai Wanxzyy Server API. Pro dan Ultra tetap memakai alur Cloud Forge lama. */
+const WANXZYY_HQ_ENDPOINT="https://wanxzyy-server-api.ganta4830.workers.dev/v1/hq";
+/* CF_ENCODE_VIDEO: nilai lama tidak tersimpan di file ini, "true" adalah asumsi dari nama parameter. */
 const CF_ENCODE_VIDEO=true;
+async function cloudHQProcess(file){
+  if(file.size>CLOUD_MAX_BYTES)throw new Error("Ukuran video melewati batas Cloud Forge 80 MB.");
+  await waitResume();checkCancelled();
+  stage(hq,"active");stage(enc,"skip");
+  say("Mengunggah video ke High Quality…");progress(5);
+  setPhase("HQ Method","upload",undefined,mb(file.size));
+  const formData=new FormData();formData.append("file",file);
+  const controller=new AbortController();
+  const abort=()=>controller.abort();ctl.aborters.add(abort);
+  try{
+    ctl.phase="server";say("High Quality sedang memproses video di server…");progress(12);
+    let response;
+    try{response=await fetch(WANXZYY_HQ_ENDPOINT,{method:"POST",body:formData,signal:controller.signal})}
+    catch(e){if(ctl.cancelled||e.name==="AbortError")throw cancelledError();throw new Error("Tidak dapat menghubungi Wanxzyy Server API: "+(e.message||"koneksi gagal"))}
+    if(ctl.cancelAfterServer||ctl.cancelled)throw cancelledError();
+    if(!response.ok){let message="";try{message=await response.text()}catch{}throw new Error(message.trim()||`High Quality gagal (HTTP ${response.status}).`)}
+    const blob=await response.blob();
+    if(!blob.size)throw new Error("Server mengembalikan file MP4 kosong.");
+    checkCancelled();
+    stage(hq,"done");stage(enc,"skip");progress(98);say("High Quality selesai. Menyiapkan hasil MP4…");
+    return blob.type==="video/mp4"?blob:new Blob([blob],{type:"video/mp4"});
+  }finally{ctl.aborters.delete(abort)}
+}
 async function cloudForgeProcess(file){
+  if(getMode()==="hq")return cloudHQProcess(file);
   if(file.size>CLOUD_MAX_BYTES)throw new Error("Ukuran video melewati batas Cloud Forge 80 MB.");
   const ultra=getMode()==="both",ids=[];
   try{
@@ -7579,7 +7607,7 @@ start.addEventListener("click",async()=>{
   result.hidden=true;proc.hidden=false;progress(0);startTimer();window.__hideReport&&window.__hideReport();
   proc.scrollIntoView({behavior:"smooth",block:"start"});
   const local=getForge()==="local",useCloud=!local;
-  const hqUsed=useCloud&&getMode()==="both";
+  const hqUsed=useCloud&&(getMode()==="both"||getMode()==="hq");
   stage(hq,hqUsed?"wait":"skip",hqUsed?"Menunggu":"Dilewati");
   stage(enc,useCloud?"wait":"skip",useCloud?"Menunggu":"Dilewati");
   try{
@@ -7589,7 +7617,7 @@ start.addEventListener("click",async()=>{
     if(local){finalBlob=await localForge(selected,getProfile())}else{
       finalBlob=await cloudForgeProcess(selected);
     }
-    finalBlob=await tagCloudBlob(finalBlob,"Method By → @wanx.prstt");
+    if(!(useCloud&&getMode()==="hq"))finalBlob=await tagCloudBlob(finalBlob,"Method By → @wanx.prstt");
     if(objUrl)URL.revokeObjectURL(objUrl);
     lastBlob=finalBlob;objUrl=URL.createObjectURL(finalBlob);downloadLink.href=objUrl;
     const outName=makeOutName(local);downloadLink.download=outName;
@@ -9906,7 +9934,7 @@ start.addEventListener("click",async()=>{
     if((m=ua.match(/Version\/([\d.]+).*Safari/)))return"Safari "+m[1].split(".")[0];return"Tidak diketahui"}
   function methodText(){const f=getForge();
     if(f==="local"){const p={medium:"Standard",pro:"Medium",ultra:"Pro"}[getProfile()]||getProfile();return"Local Forge · "+p+(getProfile()==="pro"?" · "+(getUMethod()==="zilem"?"Apex Beta":"Apex"):"")+(getProfile()==="medium"?" · Stream Copy"+(getMedFps()?" ("+getMedFps()+" FPS)":""):"")}
-    const m={enc:"Pro",both:"Ultra"}[getMode()]||getMode();return"Cloud Forge · "+m}
+    const m={hq:"High Quality",enc:"Pro",both:"Ultra"}[getMode()]||getMode();return"Cloud Forge · "+m}
   function buildReport(err){
     const sel=typeof selected!=="undefined"?selected:null;
     const ext=sel?((sel.name.match(/\.([a-z0-9]+)$/i)||[])[1]||"").toUpperCase():"";
