@@ -528,6 +528,10 @@ a.tool-open-btn{text-decoration:none;box-sizing:border-box}
 .fn{display:inline-flex;align-items:center;gap:7px;font-weight:inherit}
 .fdot{--fa:#62d9a599;flex:none;width:7px;height:7px;border-radius:50%;background:#62d9a5;box-shadow:0 0 0 3px #62d9a526;animation:fdotPulse 1.8s ease-out infinite}
 .fdot[data-state="maintenance"]{--fa:#ffb454aa;background:#ffb454;box-shadow:0 0 0 3px #ffb45426;animation:fdotBlink 1.1s ease-in-out infinite}
+.seg label.eng-off{cursor:not-allowed;filter:grayscale(1);opacity:.45}
+.seg label.eng-off span{cursor:not-allowed}
+.seg label.eng-off span small{color:inherit}
+.fdot[data-state="off"]{background:#8c93a0;box-shadow:0 0 0 3px #8c93a026;animation:none}
 .fdot[data-state="soon"]{background:#8c93a0;box-shadow:0 0 0 3px #8c93a026;animation:none}
 @keyframes fdotPulse{0%{box-shadow:0 0 0 0 var(--fa)}70%,100%{box-shadow:0 0 0 7px #0000}}
 @keyframes fdotBlink{0%,100%{opacity:1;box-shadow:0 0 0 3px var(--fa)}50%{opacity:.35;box-shadow:0 0 0 1px #0000}}
@@ -1680,17 +1684,6 @@ html.cf-has-session #cfAuthGate{display:none!important}
     <button type="button" class="workspace-tab" id="tabInfo" aria-selected="false">Info</button>
   </nav>
 
-  <section class="card patcher-maintenance" id="patcherDenied" hidden>
-    <div class="maintenance-icon" aria-hidden="true">!</div>
-    <p class="eyebrow maintenance-label">PATCHER / MAINTENANCE</p>
-    <h2>Patcher Dinonaktifkan Sementara</h2>
-    <p class="maintenance-copy">Fitur ini sedang disesuaikan mengikuti pembaruan sistem video dari TikTok. Kamu masih bisa menggunakan menu Tools, Changelog, atau Info.</p>
-    <div class="maintenance-actions">
-      <button type="button" class="tool-open-btn" id="maintenanceInfoBtn">Lihat Info Update</button>
-      <button type="button" class="tool-open-btn secondary" id="maintenanceToolsBtn">Buka Tools</button>
-    </div>
-  </section>
-
   <section class="card" id="setup">
     <h2>Video</h2>
     <label class="drop" id="drop">
@@ -1721,9 +1714,9 @@ html.cf-has-session #cfAuthGate{display:none!important}
     <div id="profBox" hidden>
     <span class="label" id="profLabel">Engine</span>
     <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="radiogroup" aria-labelledby="profLabel">
-      <label><input type="radio" name="lprof" value="medium" checked><span><b class="fn"><i class="fdot" data-state="active"></i>Standard</b></span></label>
-      <label><input type="radio" name="lprof" value="pro"><span><b class="fn"><i class="fdot" data-state="active"></i>Medium</b></span></label>
-      <label><input type="radio" name="lprof" value="ultra"><span><b class="fn"><i class="fdot" data-state="active"></i>Pro</b></span></label>
+      <label><input type="radio" name="lprof" value="medium" disabled><span><b class="fn"><i class="fdot" data-state="active"></i>Standard</b></span></label>
+      <label><input type="radio" name="lprof" value="pro" disabled><span><b class="fn"><i class="fdot" data-state="active"></i>Medium</b></span></label>
+      <label><input type="radio" name="lprof" value="ultra" checked><span><b class="fn"><i class="fdot" data-state="active"></i>Pro</b></span></label>
     </div>
     <p class="modedesc" id="profDesc"></p>
     <div id="cbMethodBox" hidden>
@@ -1804,7 +1797,7 @@ html.cf-has-session #cfAuthGate{display:none!important}
 
     <p class="info-sec">Pemberitahuan baru</p>
     <div class="info-warn danger" role="alert"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5"/><path d="M12 17.6v.1"/></svg><div><span class="iw-title">PENTING • SALURAN WHATSAPP DIPERBARUI</span>Saluran WhatsApp lama telah diretas dan tidak digunakan lagi. Segera berhenti mengikuti saluran tersebut dan abaikan semua pesan di dalamnya. Gunakan hanya akun dan saluran resmi di bawah ini.</div></div>
-    <div class="info-warn" role="alert"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5"/><path d="M12 17.6v.1"/></svg><div><span class="iw-title">UPDATE • PENYESUAIAN PATCHER</span>TikTok baru saja memperbarui sistem pemrosesan videonya, sehingga kualitas HD dari Patcher saat ini belum bisa optimal.<ul class="iw-list"><li><strong>Status:</strong> Fitur Patcher dinonaktifkan sementara selama proses penyesuaian.</li><li><strong>Tetap aktif:</strong> Fitur Tools, Info, dan Changelog masih bisa dipakai seperti biasa.</li><li><strong>Info lanjut:</strong> Cek perkembangan terbaru di saluran resmi di bawah.</li></ul></div></div>
+    <div class="info-warn" role="alert"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5"/><path d="M12 17.6v.1"/></svg><div><span class="iw-title">UPDATE • PENYESUAIAN PATCHER</span>TikTok telah memperbarui sistem pemrosesan videonya. Patcher masih menggunakan metode lama yang belum sepenuhnya sesuai dengan pembaruan tersebut.<ul class="iw-list"><li><strong>Standard &amp; Medium:</strong> Untuk sementara dinonaktifkan selama proses analisis dan penyesuaian.</li><li><strong>Pro:</strong> Masih aktif dan dapat digunakan seperti biasa.</li><li><strong>Info lanjut:</strong> Pantau perkembangan terbaru melalui saluran resmi di bawah.</li></ul></div></div>
 
     <p class="info-sec">Community &amp; Support</p>
     <div class="tool-library-grid">
@@ -5268,7 +5261,7 @@ $("fpsCheck").addEventListener("click",async()=>{
   finally{v.pause();URL.revokeObjectURL(url);btn.disabled=false;btn.textContent="Ukur ulang FPS"}
 });
 const tabPatcher=$("tabPatcher"),tabTools=$("tabTools"),tabShop=$("tabShop"),tabInfo=$("tabInfo"),tabChangelog=$("tabChangelog"),changelogHeading=$("changelogHeading"),toolsHeading=$("toolsHeading"),shopHeading=$("shopHeading"),infoHeading=$("infoHeading");
-const patcherDenied=$("patcherDenied");
+
 /* SHOP_SWITCH: ubah ke true untuk mengaktifkan Shop kembali, false untuk menonaktifkan. */
 const SHOP_ENABLED=false;
 tabShop.hidden=!SHOP_ENABLED;
@@ -5281,9 +5274,7 @@ const LAST_TAB_KEY="wp_last_tab",INFO_SEEN_KEY="wp_info_seen";
 const lsGet=k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 function setNews(on){tabInfo.classList.toggle("has-news",on);tabInfo.setAttribute("aria-label",on?"Info, ada pembaruan baru":"Info")}
-function showWorkspace(which,remember){if(which==="shop"&&!SHOP_ENABLED){showWorkspace("tools",remember);return}const tools=which==="tools",shop=which==="shop",info=which==="info",changelog=which==="changelog",off=tools||shop||info||changelog;document.body.classList.toggle("tools-mode",off);patcherOnly.forEach(el=>{el.hidden=true});patcherDenied.hidden=off;toolOnly.forEach(el=>{el.hidden=!tools});toolsHeading.hidden=!tools;shopHeading.hidden=!shop;infoHeading.hidden=!info;changelogHeading.hidden=!changelog;[[tabPatcher,!off],[tabTools,tools],[tabShop,shop],[tabChangelog,changelog],[tabInfo,info]].forEach(([t,on])=>{t.classList.toggle("active",on);t.setAttribute("aria-selected",String(on))});if(info){lsSet(INFO_SEEN_KEY,INFO_VERSION);setNews(false)}if(remember)lsSet(LAST_TAB_KEY,which);if(off)window.scrollTo({top:0,behavior:"smooth"});}
-document.getElementById("maintenanceInfoBtn").addEventListener("click",()=>showWorkspace("info",true));
-document.getElementById("maintenanceToolsBtn").addEventListener("click",()=>showWorkspace("tools",true));
+function showWorkspace(which,remember){if(which==="shop"&&!SHOP_ENABLED){showWorkspace("tools",remember);return}const tools=which==="tools",shop=which==="shop",info=which==="info",changelog=which==="changelog",off=tools||shop||info||changelog;document.body.classList.toggle("tools-mode",off);patcherOnly.forEach(el=>{el.hidden=off});toolOnly.forEach(el=>{el.hidden=!tools});toolsHeading.hidden=!tools;shopHeading.hidden=!shop;infoHeading.hidden=!info;changelogHeading.hidden=!changelog;[[tabPatcher,!off],[tabTools,tools],[tabShop,shop],[tabChangelog,changelog],[tabInfo,info]].forEach(([t,on])=>{t.classList.toggle("active",on);t.setAttribute("aria-selected",String(on))});if(info){lsSet(INFO_SEEN_KEY,INFO_VERSION);setNews(false)}if(remember)lsSet(LAST_TAB_KEY,which);if(off)window.scrollTo({top:0,behavior:"smooth"});}
 tabPatcher.addEventListener("click",()=>showWorkspace("patcher",true));tabTools.addEventListener("click",()=>showWorkspace("tools",true));tabShop.addEventListener("click",()=>showWorkspace("shop",true));tabChangelog.addEventListener("click",()=>showWorkspace("changelog",true));tabInfo.addEventListener("click",()=>showWorkspace("info",true));
 
 /* ---------- SHOP ----------
@@ -5397,7 +5388,7 @@ $("orderSend").addEventListener("click",()=>{
   closeOrder();
 });
 /* Pengunjung baru mendarat di Info; pengunjung lama kembali ke tab terakhir, dan titik merah muncul bila ada pengumuman baru. */
-(function(){const last=lsGet(LAST_TAB_KEY),start=["tools","changelog","info"].includes(last)?last:"tools",hasNews=lsGet(INFO_SEEN_KEY)!==INFO_VERSION;showWorkspace(start,false);if(start!=="info"&&hasNews)setNews(true)})();
+(function(){const last=lsGet(LAST_TAB_KEY),start=["patcher","tools","changelog","info"].includes(last)?last:"patcher",hasNews=lsGet(INFO_SEEN_KEY)!==INFO_VERSION;showWorkspace(start,false);if(start!=="info"&&hasNews)setNews(true)})();
 
 const toolModal=$("toolModal"),toolModalTitle=$("toolModalTitle"),toolModalDescription=$("toolModalDescription"),inspectorCard=$("inspectorCard");
 let lastToolOpener=null;
@@ -7050,8 +7041,8 @@ const MODES={
 };
 const getMode=()=>document.querySelector('input[name="mode"]:checked')?.value||"both";
 /* STATUS ENGINE: "active" | "maintenance" | "soon". Ubah nilainya di sini. Engine non-aktif tetap bisa dipilih, tapi tombol Proses terkunci. */
-const ENGINE_STATUS={local:{medium:"active",pro:"active",ultra:"active"},cloud:{enc:"active",both:"active"}};
-const ENGINE_STATUS_TEXT={active:"Active",maintenance:"Perbaikan",soon:"Segera hadir"};
+const ENGINE_STATUS={local:{medium:"off",pro:"off",ultra:"active"},cloud:{enc:"active",both:"active"}};
+const ENGINE_STATUS_TEXT={active:"Active",maintenance:"Perbaikan",soon:"Segera hadir",off:"Nonaktif"};
 const forgeEls=document.querySelectorAll('input[name="forge"]');
 const getForge=()=>"local";
 const FORGES={
@@ -7059,7 +7050,7 @@ const FORGES={
   local:"<b>Video diproses langsung di perangkat lokal tanpa dikirim ke server.</b>"
 };
 const profEls=document.querySelectorAll('input[name="lprof"]');
-const getProfile=()=>document.querySelector('input[name="lprof"]:checked')?.value||"medium";
+const getProfile=()=>document.querySelector('input[name="lprof"]:checked')?.value||"ultra";
 const umethodEls=document.querySelectorAll('input[name="umethod"]');
 const getUMethod=()=>document.querySelector('input[name="umethod"]:checked')?.value||"editing-news";
 const UMETHODS={"editing-news":"<b>Apex :</b> Metode High Quality yang lebih stabil (disarankan).","zilem":"<b>Apex Beta :</b> Metode High Quality versi beta, hasil bisa berbeda tergantung video."};
@@ -7072,13 +7063,14 @@ const isIOSDevice=(()=>{try{const ua=navigator.userAgent||"";return /iPad|iPhone
 const makeOutName=local=>{const n=(local?"Local":"Cloud")+" Patched by wanx.prstt.mp4";return isIOSDevice?n.toUpperCase():n};
 const PROFS={medium:"<b>Standard:</b> Video tidak di-encode ulang, hanya menambah patch, &amp; berjalan di perangkat, tanpa server.<span class=\"mnote\">(Engine ini bukan untuk anti-kompresi, tetapi untuk menjaga FPS video tetap 60 FPS)</span><span class=\"mnote info\"><b>Catatan:</b> Bisa digunakan untuk semua akun (baik akun 10 ribu pengikut ke atas/ke bawah).</span>",pro:"<b>Medium:</b> Metode High Quality. Pilih Profil di bawah. Berjalan di perangkatmu, videomu tidak diunggah ke server.<span class=\"mnote\">(Bug Audio Fix. Sekarang Identifikasi Audio sudah diperbaiki + Anda dapat memposting ke Story)</span><span class=\"mnote info\"><b>Catatan:</b> Bisa digunakan untuk semua akun (baik akun 10 ribu pengikut ke atas/ke bawah).</span>",ultra:"<b>Pro:</b> Metode Quality + FPS (SL/SR audio). Video dan FPS hasil encode dipertahankan, ditambah SL/SR silent tail dan duplikat stereo bersih. Berjalan di perangkat, tanpa FFmpeg.<span class=\"mnote info\"><b>Catatan:</b> Bisa digunakan untuk semua akun (baik akun 10 ribu pengikut ke atas/ke bawah).</span>"};
 const applyMode=()=>{const lo=getForge()==="local";$("forgeDesc").innerHTML=FORGES[getForge()];$("cloudAuthBox").hidden=lo;$("engineBox").hidden=true;$("profBox").hidden=!lo;$("profDesc").innerHTML=PROFS[getProfile()];{const ub=$("cbMethodBox");if(ub){ub.hidden=!(lo&&getProfile()==="pro");$("umethodDesc").innerHTML=UMETHODS[getUMethod()]}}updateEngNote();$("modeDesc").innerHTML=MODES[getMode()];if(!running)refreshStart()};
-const lockMode=b=>{modeEls.forEach(r=>r.disabled=b);forgeEls.forEach(r=>r.disabled=b);profEls.forEach(r=>r.disabled=b);umethodEls.forEach(r=>r.disabled=b);medFpsEls.forEach(r=>r.disabled=b)};
-modeEls.forEach(r=>r.addEventListener("change",applyMode));forgeEls.forEach(r=>r.addEventListener("change",()=>{if(getForge()==="cloud"){document.querySelector('input[name="mode"][value="enc"]').checked=true}else{document.querySelector('input[name="lprof"][value="medium"]').checked=true}applyMode()}));profEls.forEach(r=>r.addEventListener("change",applyMode));umethodEls.forEach(r=>r.addEventListener("change",applyMode));
+const lockMode=b=>{modeEls.forEach(r=>r.disabled=b);forgeEls.forEach(r=>r.disabled=b);profEls.forEach(r=>r.disabled=b||ENGINE_STATUS.local[r.value]==="off");umethodEls.forEach(r=>r.disabled=b);medFpsEls.forEach(r=>r.disabled=b)};
+modeEls.forEach(r=>r.addEventListener("change",applyMode));forgeEls.forEach(r=>r.addEventListener("change",()=>{if(getForge()==="cloud"){document.querySelector('input[name="mode"][value="enc"]').checked=true}else{document.querySelector('input[name="lprof"][value="ultra"]').checked=true}applyMode()}));profEls.forEach(r=>r.addEventListener("change",applyMode));umethodEls.forEach(r=>r.addEventListener("change",applyMode));
 function applyEngineStatus(){
   [["local",profEls],["cloud",modeEls]].forEach(([forge,els])=>els.forEach(r=>{
     const st=(ENGINE_STATUS[forge]||{})[r.value]||"active",lab=r.closest("label"),sp=lab.querySelector("span"),dot=sp.querySelector(".fdot");
     if(dot)dot.dataset.state=st;
     lab.classList.toggle("eng-down",st!=="active");
+    if(st==="off"){r.disabled=true;lab.classList.add("eng-off");lab.setAttribute("aria-disabled","true")}
     let sm=sp.querySelector("small");
     if(!sm){sm=document.createElement("small");sp.appendChild(sm)}sm.textContent=ENGINE_STATUS_TEXT[st];sm.classList.toggle("eng-ok",st==="active")
   }));
