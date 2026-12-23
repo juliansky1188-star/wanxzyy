@@ -1700,8 +1700,8 @@ html.cf-has-session #cfAuthGate{display:none!important}
 
     <span class="label" id="forgeLabel">Method</span>
     <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="radiogroup" aria-labelledby="forgeLabel">
-      <label><input type="radio" name="forge" value="local" checked><span>Local Forge</span></label>
-      <label class="forge-disabled" aria-disabled="true"><input type="radio" name="forge" value="cloud" disabled><span>Cloud Forge</span></label>
+      <label class="forge-disabled" aria-disabled="true"><input type="radio" name="forge" value="local" disabled><span>Local Forge</span></label>
+      <label><input type="radio" name="forge" value="cloud" checked><span>Cloud Forge</span></label>
     </div>
     <p class="modedesc" id="forgeDesc"></p>
 
@@ -1797,7 +1797,7 @@ html.cf-has-session #cfAuthGate{display:none!important}
 
     <p class="info-sec">Pemberitahuan baru</p>
     <div class="info-warn danger" role="alert"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5"/><path d="M12 17.6v.1"/></svg><div><span class="iw-title">PENTING • SALURAN WHATSAPP DIPERBARUI</span>Saluran WhatsApp lama telah diretas dan tidak digunakan lagi. Segera berhenti mengikuti saluran tersebut dan abaikan semua pesan di dalamnya. Gunakan hanya akun dan saluran resmi di bawah ini.</div></div>
-    <div class="info-warn" role="alert"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5"/><path d="M12 17.6v.1"/></svg><div><span class="iw-title">UPDATE • PENYESUAIAN PATCHER</span>TikTok telah memperbarui sistem pemrosesan videonya. Patcher masih menggunakan metode lama yang belum sepenuhnya sesuai dengan pembaruan tersebut.<ul class="iw-list"><li><strong>Standard &amp; Medium:</strong> Untuk sementara dinonaktifkan selama proses analisis dan penyesuaian.</li><li><strong>Pro:</strong> Masih aktif dan dapat digunakan seperti biasa.</li><li><strong>Info lanjut:</strong> Pantau perkembangan terbaru melalui saluran resmi di bawah.</li></ul></div></div>
+    <div class="info-warn" role="alert"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5"/><path d="M12 17.6v.1"/></svg><div><span class="iw-title">UPDATE • PENYESUAIAN PATCHER</span>TikTok telah memperbarui sistem pemrosesan videonya. Patcher masih menggunakan metode lama yang belum sepenuhnya sesuai dengan pembaruan tersebut.<ul class="iw-list"><li><strong>Local Forge:</strong> Untuk sementara dinonaktifkan.</li><li><strong>Cloud Forge:</strong> Gunakan Cloud Forge (Pro atau Ultra) untuk memproses video.</li><li><strong>Info lanjut:</strong> Pantau perkembangan terbaru melalui saluran resmi di bawah.</li></ul></div></div>
 
     <p class="info-sec">Community &amp; Support</p>
     <div class="tool-library-grid">
@@ -5045,7 +5045,7 @@ addEventListener("storage",ev=>{
 addEventListener("online",cfResumeRefresh);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")cfResumeRefresh()});
 const cloudTooBig=f=>!!f&&getForge()==="cloud"&&f.size>CLOUD_MAX_BYTES;
-const startBlocked=()=>!selected||cloudTooBig(selected)||!engineUsable()||(getForge()==="cloud"&&!cfAuthKind);
+const startBlocked=()=>!selected||cloudTooBig(selected)||!engineUsable();
 const refreshStart=()=>{const big=cloudTooBig(selected);start.disabled=startBlocked();start.classList.toggle("too-big",big);$("sizeWarn").hidden=!big;window.__earlyWarn&&window.__earlyWarn()};
 cfSetView("login",true);
 cfClearSession("",false);
@@ -7036,17 +7036,17 @@ async function cleanup(id){fetch(`${API}/cleanup/${encodeURIComponent(id)}`,{met
 })();
 const modeEls=document.querySelectorAll('input[name="mode"]');
 const MODES={
-  both:"<b>Cloud Forge OBX:</b> Video diproses melalui server dengan engine OBX. Batas upload frontend maksimal 80 MB.",
-  enc:"<b>Cloud Forge OBX:</b> Video diproses melalui server dengan engine OBX. Batas upload frontend maksimal 80 MB."
+  both:"<b>Ultra:</b> HQ Method lalu Encode, diproses di server Cloud Forge.",
+  enc:"<b>Pro:</b> Encode saja, diproses di server Cloud Forge."
 };
 const getMode=()=>document.querySelector('input[name="mode"]:checked')?.value||"both";
 /* STATUS ENGINE: "active" | "maintenance" | "soon". Ubah nilainya di sini. Engine non-aktif tetap bisa dipilih, tapi tombol Proses terkunci. */
 const ENGINE_STATUS={local:{medium:"off",pro:"off",ultra:"active"},cloud:{enc:"active",both:"active"}};
 const ENGINE_STATUS_TEXT={active:"Active",maintenance:"Perbaikan",soon:"Segera hadir",off:"Nonaktif"};
 const forgeEls=document.querySelectorAll('input[name="forge"]');
-const getForge=()=>"local";
+const getForge=()=>document.querySelector('input[name="forge"]:checked')?.value||"cloud";
 const FORGES={
-  cloud:"<b>Video MP4 diproses melalui Cloud Forge.<br>Login diperlukan; batas upload frontend maksimal 80 MB.</b>",
+  cloud:"<b>Video diproses melalui server Cloud Forge.<br>Batas upload frontend maksimal 80 MB.</b>",
   local:"<b>Video diproses langsung di perangkat lokal tanpa dikirim ke server.</b>"
 };
 const profEls=document.querySelectorAll('input[name="lprof"]');
@@ -7062,8 +7062,8 @@ const engineUsable=()=>engineState()==="active";
 const isIOSDevice=(()=>{try{const ua=navigator.userAgent||"";return /iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}catch{return false}})();
 const makeOutName=local=>{const n=(local?"Local":"Cloud")+" Patched by wanx.prstt.mp4";return isIOSDevice?n.toUpperCase():n};
 const PROFS={medium:"<b>Standard:</b> Video tidak di-encode ulang, hanya menambah patch, &amp; berjalan di perangkat, tanpa server.<span class=\"mnote\">(Engine ini bukan untuk anti-kompresi, tetapi untuk menjaga FPS video tetap 60 FPS)</span><span class=\"mnote info\"><b>Catatan:</b> Bisa digunakan untuk semua akun (baik akun 10 ribu pengikut ke atas/ke bawah).</span>",pro:"<b>Medium:</b> Metode High Quality. Pilih Profil di bawah. Berjalan di perangkatmu, videomu tidak diunggah ke server.<span class=\"mnote\">(Bug Audio Fix. Sekarang Identifikasi Audio sudah diperbaiki + Anda dapat memposting ke Story)</span><span class=\"mnote info\"><b>Catatan:</b> Bisa digunakan untuk semua akun (baik akun 10 ribu pengikut ke atas/ke bawah).</span>",ultra:"<b>Pro:</b> Metode Quality + FPS (SL/SR audio). Video dan FPS hasil encode dipertahankan, ditambah SL/SR silent tail dan duplikat stereo bersih. Berjalan di perangkat, tanpa FFmpeg.<span class=\"mnote info\"><b>Catatan:</b> Bisa digunakan untuk semua akun (baik akun 10 ribu pengikut ke atas/ke bawah).</span>"};
-const applyMode=()=>{const lo=getForge()==="local";$("forgeDesc").innerHTML=FORGES[getForge()];$("cloudAuthBox").hidden=lo;$("engineBox").hidden=true;$("profBox").hidden=!lo;$("profDesc").innerHTML=PROFS[getProfile()];{const ub=$("cbMethodBox");if(ub){ub.hidden=!(lo&&getProfile()==="pro");$("umethodDesc").innerHTML=UMETHODS[getUMethod()]}}updateEngNote();$("modeDesc").innerHTML=MODES[getMode()];if(!running)refreshStart()};
-const lockMode=b=>{modeEls.forEach(r=>r.disabled=b);forgeEls.forEach(r=>r.disabled=b);profEls.forEach(r=>r.disabled=b||ENGINE_STATUS.local[r.value]==="off");umethodEls.forEach(r=>r.disabled=b);medFpsEls.forEach(r=>r.disabled=b)};
+const applyMode=()=>{const lo=getForge()==="local";$("forgeDesc").innerHTML=FORGES[getForge()];$("cloudAuthBox").hidden=lo;$("engineBox").hidden=lo;$("profBox").hidden=!lo;$("profDesc").innerHTML=PROFS[getProfile()];{const ub=$("cbMethodBox");if(ub){ub.hidden=!(lo&&getProfile()==="pro");$("umethodDesc").innerHTML=UMETHODS[getUMethod()]}}updateEngNote();$("modeDesc").innerHTML=MODES[getMode()];if(!running)refreshStart()};
+const lockMode=b=>{modeEls.forEach(r=>r.disabled=b);forgeEls.forEach(r=>r.disabled=b||r.value==="local");profEls.forEach(r=>r.disabled=b||ENGINE_STATUS.local[r.value]==="off");umethodEls.forEach(r=>r.disabled=b);medFpsEls.forEach(r=>r.disabled=b)};
 modeEls.forEach(r=>r.addEventListener("change",applyMode));forgeEls.forEach(r=>r.addEventListener("change",()=>{if(getForge()==="cloud"){document.querySelector('input[name="mode"][value="enc"]').checked=true}else{document.querySelector('input[name="lprof"][value="ultra"]').checked=true}applyMode()}));profEls.forEach(r=>r.addEventListener("change",applyMode));umethodEls.forEach(r=>r.addEventListener("change",applyMode));
 function applyEngineStatus(){
   [["local",profEls],["cloud",modeEls]].forEach(([forge,els])=>els.forEach(r=>{
@@ -7335,7 +7335,7 @@ async function ultraLocal(file) {
   progress(5); say("Pro: memuat modul metode…");
   if (!ultraModule) {
     try { ultraModule = await import(ULTRA_API_URL); }
-    catch (e) { throw new Error("Pro: modul tidak bisa dimuat. Pastikan koneksi internet aktif dan halaman dibuka lewat HTTPS."); }
+    catch (e) { throw new Error("Pro: modul tidak bisa dimuat. Pastikan koneksi internet aktif dan halaman dibuka lewat HTTPS. Detail: " + ((e && e.message) || e) + " (origin: " + location.origin + ")"); }
   }
   checkCancelled();
   if (!ultraModule || typeof ultraModule.patchVideo !== "function") throw new Error("Pro: fungsi patchVideo tidak ditemukan di modul.");
@@ -7548,76 +7548,28 @@ async function cfAckJob(jobId,routes){
   }
   return false;
 }
+/* Cloud Forge via API Kuronai. Pro = /upload/ · Ultra = /uploaden/ lalu /upload/.
+   CF_ENCODE_VIDEO: nilai lama tidak tersimpan di file ini, "true" adalah asumsi dari nama parameter. */
+const CF_ENCODE_VIDEO=true;
 async function cloudForgeProcess(file){
-  throw new Error("Cloud Forge sedang dinonaktifkan sementara karena perbaikan.");
-  if(!cfAuthKind)throw new Error("Login Cloud Forge terlebih dahulu.");
   if(file.size>CLOUD_MAX_BYTES)throw new Error("Ukuran video melewati batas Cloud Forge 80 MB.");
-  if(!/\.mp4$/i.test(file.name))throw new Error("Cloud Forge sementara hanya menerima file MP4.");
-  const routes=cfJobRoutes(); /* Official untuk pengunjung; grant proyek hanya untuk partner */
-  await waitResume();checkCancelled();ctl.phase="upload";
-  say("Menghitung SHA-256 video…");setPhase("HQ Method","upload",null,"Menghitung SHA-256");
-  const sha256=await cfUploadSha256(file);checkCancelled();
-  say("Mengunggah video ke Cloud Forge…");setPhase("HQ Method","upload",null,"Menyiapkan upload");
-  const form=new FormData();form.append("video",file,file.name);form.append("method","obx");
-  const sendUpload=token=>new Promise((resolve,reject)=>{
-    const x=new XMLHttpRequest();let finished=false;
-    const finish=(fn,v)=>{if(finished)return;finished=true;ctl.aborters.delete(abort);fn(v)};
-    const abort=()=>{try{x.abort()}catch{}finish(reject,cancelledError())};ctl.aborters.add(abort);
-    x.open("POST",cfUrl(routes.jobs),true);
-    x.setRequestHeader("Authorization","Bearer "+token);
-    for(const [k,v] of Object.entries(routes.headers||{}))x.setRequestHeader(k,v);
-    x.setRequestHeader("x-wanxzyy-upload-sha256",sha256);
-    x.timeout=0;
-    x.upload.onprogress=e=>{if(e.lengthComputable){const p=e.loaded/e.total;progress(5+p*35);setPhase("HQ Method","upload",p*100,mb(e.loaded)+" / "+mb(e.total));say("Mengunggah ke Cloud Forge… "+Math.round(p*100)+"%")}};
-    x.onload=()=>{
-      let data={};try{data=JSON.parse(x.responseText)}catch{}
-      const j=cfJobOf(data),bad=x.status<200||x.status>=300||data.ok===false;
-      if(bad||!j.id||!CF_JOB_ID_RE.test(String(j.id))){
-        const err=new CfError(typeof data.error==="string"?data.error:"",bad?x.status:0,bad?"Upload gagal (HTTP "+x.status+").":"Respons Cloud Forge tidak valid: ID job tidak ditemukan.");
-        if(x.status===429)err.message+=cfRetryNote(x.getResponseHeader("Retry-After"));
-        finish(reject,err);return;
-      }
-      finish(resolve,j);
-    };
-    x.onerror=()=>finish(reject,new Error("Koneksi ke Cloud Forge terputus saat upload. Periksa internet lalu coba lagi."));
-    x.onabort=()=>{if(!finished)finish(reject,cancelledError())};x.send(form);
-  });
-  let upToken=await cfEnsureToken(),job;
-  try{job=await sendUpload(upToken)}
-  catch(e){
-    /* 401 ditolak sebelum body diproses backend: aman diulang sekali setelah refresh token Sand ID */
-    if(e&&e.status===401&&cfAuthKind==="sand"&&!ctl.cancelled){upToken=await cfEnsureToken(upToken);job=await sendUpload(upToken)}
-    else{if(e&&e.status===401)cfHandleExpired("UNAUTHORIZED");throw e}
-  }
-  if(ctl.cancelled)throw cancelledError();
-  const jobId=String(job.id); /* URL status/unduhan dari backend diabaikan; selalu dibangun dari base Gateway */
-  ctl.phase="server";progress(42);setPhase("HQ Method","server",null,"Menunggu antrean OBX");say("Video diterima. Menunggu proses OBX di server…");
-  let state=String(job.status||"queued").toLowerCase(),current=job,fails=0;
-  const started=Date.now(),timeout=6*60*60*1000;
-  while(!CF_JOB_DONE.includes(state)&&!CF_JOB_FAIL.includes(state)){
-    if(Date.now()-started>timeout)throw new Error("Waktu tunggu Cloud Forge terlalu lama. Coba periksa koneksi dan status server.");
-    await new Promise(r=>setTimeout(r,1800));
-    try{current=cfJobOf(await cfRequest(routes.job(jobId),{headers:routes.headers||{}}));fails=0}
-    catch(e){
-      if(!cfTransient(e)||++fails>6)throw e; /* kegagalan permanen (401/403/404 dll.) tidak ditelan */
-      say("Gangguan saat memeriksa status ("+e.message+"). Mencoba lagi "+fails+"/6…");
-      await cfSleep(Math.min(15000,2000*fails));continue;
+  const ultra=getMode()==="both",ids=[];
+  try{
+    let input=file;
+    if(ultra){
+      stage(hq,"active");say("Mengirim video ke server…");
+      const id=await upload(file,"/uploaden/",false,3,38,"HQ Method");ids.push(id);
+      say("HQ Method selesai. Mengambil hasil…");
+      input=await downloadFile(id,38,48,"HQ Method");
+      stage(hq,"done");checkCancelled();
     }
-    state=String(current.status||"processing").toLowerCase();
-    const pct=Number(current.progress);if(Number.isFinite(pct)){progress(42+Math.max(0,Math.min(100,pct))*0.43);setPhase("HQ Method","server",pct,current.message||state)}
-    say(current.message||("Cloud Forge OBX: "+state+(Number.isFinite(pct)?" · "+Math.round(pct)+"%":"")));
-  }
-  if(state==="expired")throw new CfError("JOB_EXPIRED",0);
-  if(CF_JOB_FAIL.includes(state)){
-    const c=typeof current.error==="string"?current.error:"";
-    throw new CfError(c,0,state==="failed"||state==="error"?CF_ERRORS.JOB_FAILED:"Job Cloud Forge dibatalkan di server.");
-  }
-  if(ctl.cancelAfterServer||ctl.cancelled)throw cancelledError();
-  await waitResume();ctl.phase="download";say("OBX selesai. Mengunduh hasil video…");progress(88);setPhase("Hasil akhir","download",null,"Mengunduh MP4");
-  const blob=await cfDownloadOutput(jobId,routes);
-  say("Hasil terunduh. Mengonfirmasi ke server…");
-  await cfAckJob(jobId,routes); /* hanya setelah unduhan berhasil */
-  progress(100);return new Blob([blob],{type:"video/mp4"});
+    stage(enc,"active");say(ultra?"Mengirim hasil HQ ke encoder…":"Mengirim video ke encoder…");
+    const id=await upload(input,"/upload/",CF_ENCODE_VIDEO,ultra?48:3,ultra?85:70,"Encode video");ids.push(id);
+    say("Encode selesai. Mengunduh hasil akhir…");
+    const blob=await downloadFile(id,ultra?85:70,96,"Hasil akhir");
+    stage(enc,"done");
+    return blob;
+  }finally{ids.forEach(cleanup)}
 }
 
 start.addEventListener("click",async()=>{
@@ -7627,7 +7579,8 @@ start.addEventListener("click",async()=>{
   result.hidden=true;proc.hidden=false;progress(0);startTimer();window.__hideReport&&window.__hideReport();
   proc.scrollIntoView({behavior:"smooth",block:"start"});
   const local=getForge()==="local",useCloud=!local;
-  stage(hq,useCloud?"active":"skip",useCloud?"OBX":"Dilewati");
+  const hqUsed=useCloud&&getMode()==="both";
+  stage(hq,hqUsed?"wait":"skip",hqUsed?"Menunggu":"Dilewati");
   stage(enc,useCloud?"wait":"skip",useCloud?"Menunggu":"Dilewati");
   try{
     say("Membaca video…");progress(2);
@@ -7635,7 +7588,6 @@ start.addEventListener("click",async()=>{
     let finalBlob=null;
     if(local){finalBlob=await localForge(selected,getProfile())}else{
       finalBlob=await cloudForgeProcess(selected);
-      stage(hq,"done","OBX selesai");stage(enc,"done","Selesai");
     }
     finalBlob=await tagCloudBlob(finalBlob,"Method By → @wanx.prstt");
     if(objUrl)URL.revokeObjectURL(objUrl);
