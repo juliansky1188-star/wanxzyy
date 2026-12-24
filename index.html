@@ -7578,15 +7578,15 @@ async function cloudHQProcess(file){
   try{
     ctl.phase="server";say("High Quality sedang memproses video di server…");progress(12);setHQIndeterminate(true);
     let response;
-    try{response=await fetch(WANXZYY_HQ_ENDPOINT,{method:"POST",body:formData,signal:controller.signal})}
-    catch(e){if(ctl.cancelled||e.name==="AbortError")throw cancelledError();throw new Error("Tidak dapat menghubungi Wanxzyy Server API: "+(e.message||"koneksi gagal"))}
+    try{response=await fetch(WANXZYY_HQ_ENDPOINT,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",redirect:"follow",body:formData,signal:controller.signal})}
+    catch(e){if(ctl.cancelled||e.name==="AbortError")throw cancelledError();console.error("Wanxzyy HQ fetch failed",{name:e.name,message:e.message,endpoint:WANXZYY_HQ_ENDPOINT,origin:location.origin});throw new Error("Koneksi HQ gagal dari browser. Periksa CORS untuk origin "+location.origin+" dan pastikan domain tersebut diizinkan oleh Worker. Detail: "+(e.message||e.name||"Failed to fetch"))}
     if(ctl.cancelAfterServer||ctl.cancelled)throw cancelledError();
     if(!response.ok){let message="";try{message=await response.text()}catch{}throw new Error(message.trim()||`High Quality gagal (HTTP ${response.status}).`)}
     const blob=await response.blob();
     if(!blob.size)throw new Error("Server mengembalikan file MP4 kosong.");
     checkCancelled();
-    say("MP4 diterima. Menambahkan metadata ©too…");progress(97);
-    const taggedBlob=await tagCloudBlob(blob,"Method By → @wanx.prstt");
+    say("MP4 diterima. Menambahkan metadata ©too dan ©cmt…");progress(97);
+    const taggedBlob=await tagCloudBlob(blob,"Method by → wanx.prstg",true);
     checkCancelled();
     setHQIndeterminate(false);stage(hq,"done");stage(enc,"skip");progress(98);say("High Quality selesai. Menyiapkan hasil MP4…");
     return taggedBlob;
