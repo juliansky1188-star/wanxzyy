@@ -528,10 +528,6 @@ a.tool-open-btn{text-decoration:none;box-sizing:border-box}
 .fn{display:inline-flex;align-items:center;gap:7px;font-weight:inherit}
 .fdot{--fa:#62d9a599;flex:none;width:7px;height:7px;border-radius:50%;background:#62d9a5;box-shadow:0 0 0 3px #62d9a526;animation:fdotPulse 1.8s ease-out infinite}
 .fdot[data-state="maintenance"]{--fa:#ffb454aa;background:#ffb454;box-shadow:0 0 0 3px #ffb45426;animation:fdotBlink 1.1s ease-in-out infinite}
-.seg label.eng-off{cursor:not-allowed;filter:grayscale(1);opacity:.45}
-.seg label.eng-off span{cursor:not-allowed}
-.seg label.eng-off span small{color:inherit}
-.fdot[data-state="off"]{background:#8c93a0;box-shadow:0 0 0 3px #8c93a026;animation:none}
 .fdot[data-state="soon"]{background:#8c93a0;box-shadow:0 0 0 3px #8c93a026;animation:none}
 @keyframes fdotPulse{0%{box-shadow:0 0 0 0 var(--fa)}70%,100%{box-shadow:0 0 0 7px #0000}}
 @keyframes fdotBlink{0%,100%{opacity:1;box-shadow:0 0 0 3px var(--fa)}50%{opacity:.35;box-shadow:0 0 0 1px #0000}}
@@ -781,8 +777,6 @@ body{background:radial-gradient(ellipse at 50% -18%,#292d32 0,transparent 48%),v
 .pct strong i{font-size:21px;color:#9da3ab}
 .pct>span{font-size:12.5px;color:#b2b7be}
 .bar{height:9px;background:#2a2e33;border:1px solid #343940}
-/* High Quality: estimasi progres frontend, bukan progres asli dari backend. */
-#proc.hq-indeterminate .bar .fill{animation:none!important}
 .fill{background:linear-gradient(90deg,#aeb4bc,#f2f3f5);box-shadow:0 0 12px #ffffff24}
 .steps{margin:23px 0 5px;gap:5px}
 .step{grid-template-columns:32px minmax(0,1fr) auto;gap:13px;padding:13px 12px;border:1px solid #292d32;border-radius:14px;background:#15171a}
@@ -1686,6 +1680,17 @@ html.cf-has-session #cfAuthGate{display:none!important}
     <button type="button" class="workspace-tab" id="tabInfo" aria-selected="false">Info</button>
   </nav>
 
+  <section class="card patcher-maintenance" id="patcherDenied" hidden>
+    <div class="maintenance-icon" aria-hidden="true">!</div>
+    <p class="eyebrow maintenance-label">PATCHER / MAINTENANCE</p>
+    <h2>Patcher Dinonaktifkan Sementara</h2>
+    <p class="maintenance-copy">Fitur ini sedang disesuaikan mengikuti pembaruan sistem video dari TikTok. Kamu masih bisa menggunakan menu Tools, Changelog, atau Info.</p>
+    <div class="maintenance-actions">
+      <button type="button" class="tool-open-btn" id="maintenanceInfoBtn">Lihat Info Update</button>
+      <button type="button" class="tool-open-btn secondary" id="maintenanceToolsBtn">Buka Tools</button>
+    </div>
+  </section>
+
   <section class="card" id="setup">
     <h2>Video</h2>
     <label class="drop" id="drop">
@@ -1702,8 +1707,8 @@ html.cf-has-session #cfAuthGate{display:none!important}
 
     <span class="label" id="forgeLabel">Method</span>
     <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="radiogroup" aria-labelledby="forgeLabel">
-      <label class="forge-disabled" aria-disabled="true"><input type="radio" name="forge" value="local" disabled><span>Local Forge</span></label>
-      <label><input type="radio" name="forge" value="cloud" checked><span>Cloud Forge</span></label>
+      <label><input type="radio" name="forge" value="local" checked><span>Local Forge</span></label>
+      <label class="forge-disabled" aria-disabled="true"><input type="radio" name="forge" value="cloud" disabled><span>Cloud Forge</span></label>
     </div>
     <p class="modedesc" id="forgeDesc"></p>
 
@@ -1716,9 +1721,9 @@ html.cf-has-session #cfAuthGate{display:none!important}
     <div id="profBox" hidden>
     <span class="label" id="profLabel">Engine</span>
     <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="radiogroup" aria-labelledby="profLabel">
-      <label><input type="radio" name="lprof" value="medium" disabled><span><b class="fn"><i class="fdot" data-state="active"></i>Standard</b></span></label>
-      <label><input type="radio" name="lprof" value="pro" disabled><span><b class="fn"><i class="fdot" data-state="active"></i>Medium</b></span></label>
-      <label><input type="radio" name="lprof" value="ultra" checked><span><b class="fn"><i class="fdot" data-state="active"></i>Pro</b></span></label>
+      <label><input type="radio" name="lprof" value="medium" checked><span><b class="fn"><i class="fdot" data-state="active"></i>Standard</b></span></label>
+      <label><input type="radio" name="lprof" value="pro"><span><b class="fn"><i class="fdot" data-state="active"></i>Medium</b></span></label>
+      <label><input type="radio" name="lprof" value="ultra"><span><b class="fn"><i class="fdot" data-state="active"></i>Pro</b></span></label>
     </div>
     <p class="modedesc" id="profDesc"></p>
     <div id="cbMethodBox" hidden>
@@ -1733,8 +1738,7 @@ html.cf-has-session #cfAuthGate{display:none!important}
 
     <div id="engineBox">
     <span class="label" id="modeLabel">Engine</span>
-    <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="radiogroup" aria-labelledby="modeLabel">
-      <label><input type="radio" name="mode" value="hq"><span><b class="fn"><i class="fdot" data-state="active"></i>High Quality</b></span></label>
+    <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="radiogroup" aria-labelledby="modeLabel">
       <label><input type="radio" name="mode" value="enc"><span><b class="fn"><i class="fdot" data-state="active"></i>Pro</b></span></label>
       <label><input type="radio" name="mode" value="both" checked><span><b class="fn"><i class="fdot" data-state="active"></i>Ultra</b></span></label>
     </div>
@@ -1800,7 +1804,7 @@ html.cf-has-session #cfAuthGate{display:none!important}
 
     <p class="info-sec">Pemberitahuan baru</p>
     <div class="info-warn danger" role="alert"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5"/><path d="M12 17.6v.1"/></svg><div><span class="iw-title">PENTING • SALURAN WHATSAPP DIPERBARUI</span>Saluran WhatsApp lama telah diretas dan tidak digunakan lagi. Segera berhenti mengikuti saluran tersebut dan abaikan semua pesan di dalamnya. Gunakan hanya akun dan saluran resmi di bawah ini.</div></div>
-    <div class="info-warn" role="alert"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5"/><path d="M12 17.6v.1"/></svg><div><span class="iw-title">UPDATE • PENYESUAIAN PATCHER</span>TikTok telah memperbarui sistem pemrosesan videonya. Patcher masih menggunakan metode lama yang belum sepenuhnya sesuai dengan pembaruan tersebut.<ul class="iw-list"><li><strong>Local Forge:</strong> Untuk sementara dinonaktifkan.</li><li><strong>Cloud Forge:</strong> Gunakan Cloud Forge (Pro atau Ultra) untuk memproses video.</li><li><strong>Info lanjut:</strong> Pantau perkembangan terbaru melalui saluran resmi di bawah.</li></ul></div></div>
+    <div class="info-warn" role="alert"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5"/><path d="M12 17.6v.1"/></svg><div><span class="iw-title">UPDATE • PENYESUAIAN PATCHER</span>TikTok baru saja memperbarui sistem pemrosesan videonya, sehingga kualitas HD dari Patcher saat ini belum bisa optimal.<ul class="iw-list"><li><strong>Status:</strong> Fitur Patcher dinonaktifkan sementara selama proses penyesuaian.</li><li><strong>Tetap aktif:</strong> Fitur Tools, Info, dan Changelog masih bisa dipakai seperti biasa.</li><li><strong>Info lanjut:</strong> Cek perkembangan terbaru di saluran resmi di bawah.</li></ul></div></div>
 
     <p class="info-sec">Community &amp; Support</p>
     <div class="tool-library-grid">
@@ -4313,8 +4317,7 @@ const mb=n=>(n/1048576).toFixed(1)+" MB";
 /* Teks status memakai nama engine: Pro = 1 tahap, Ultra = 2 tahap (1/2 lalu 2/2). */
 function friendlyStatus(s){
   if(typeof s!=="string")return s;
-  const mode=document.querySelector('input[name="mode"]:checked')?.value||"both";
-  const pro=mode==="enc",hqMode=mode==="hq",n=hqMode?"High Quality":pro?"Pro":"Ultra",one=pro||hqMode?n:n+" 1/2",two=pro||hqMode?n:n+" 2/2";
+  const pro=document.querySelector('input[name="mode"]:checked')?.value==="enc",n=pro?"Pro":"Ultra",one=pro?n:n+" 1/2",two=pro?n:n+" 2/2";
   return s.replace("Mengirim hasil HQ ke encoder…",pro?"Mengirim video ke server…":n+" 2/2: mengirim hasil…")
     .replace("Mengirim video ke encoder…","Mengirim video ke server…")
     .replace("Encode selesai. Mengunduh hasil akhir…",two+" selesai. Mengunduh hasil akhir…")
@@ -4326,24 +4329,6 @@ let progTarget=0,progCur=0,progRaf=0,progLast=0;
 const progPaint=()=>{fill.style.transform="scaleX("+(progCur/100)+")";pctNum.textContent=Math.round(progCur);fill.parentElement.setAttribute("aria-valuenow",Math.round(progCur))};
 const progTick=t=>{const dt=Math.min(64,t-(progLast||t));progLast=t;progCur+=(progTarget-progCur)*(1-Math.pow(0.001,dt/400));if(Math.abs(progTarget-progCur)<0.05)progCur=progTarget;progPaint();if(progCur!==progTarget)progRaf=requestAnimationFrame(progTick);else{progRaf=0;progLast=0}};
 const progress=n=>{const v=Math.max(0,Math.min(100,n));progTarget=v;if(v===0||v<progCur-30){progCur=v;progPaint();return}if(!progRaf)progRaf=requestAnimationFrame(progTick)};
-let hqEstimateTimer=0,hqEstimateStarted=0;
-function setHQIndeterminate(active){
-  if(hqEstimateTimer){clearInterval(hqEstimateTimer);hqEstimateTimer=0}
-  proc.classList.toggle("hq-indeterminate",!!active);
-  if(active){
-    if(progRaf)cancelAnimationFrame(progRaf);progRaf=0;progLast=0;
-    progCur=12;progTarget=12;progPaint();hqEstimateStarted=Date.now();
-    /* Estimasi melambat mendekati 96%; 100% hanya setelah Blob diterima. */
-    hqEstimateTimer=setInterval(()=>{
-      const elapsed=(Date.now()-hqEstimateStarted)/1000;
-      const estimate=Math.min(96,12+84*(1-Math.exp(-elapsed/38)));
-      progress(estimate);
-    },700);
-  }else{
-    if(progRaf)cancelAnimationFrame(progRaf);progRaf=0;progLast=0;
-    progPaint();
-  }
-}
 const LABEL={wait:"Menunggu",active:"Berjalan",done:"Selesai",skip:"Dilewati",fail:"Gagal"};
 const stepFor=l=>/^(HQ|Hasil HQ)/.test(l)?hq:enc;
 const KIND={upload:"Upload",server:"Server memproses",download:"Mengunduh"};
@@ -5067,7 +5052,7 @@ addEventListener("storage",ev=>{
 addEventListener("online",cfResumeRefresh);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")cfResumeRefresh()});
 const cloudTooBig=f=>!!f&&getForge()==="cloud"&&f.size>CLOUD_MAX_BYTES;
-const startBlocked=()=>!selected||cloudTooBig(selected)||!engineUsable();
+const startBlocked=()=>!selected||cloudTooBig(selected)||!engineUsable()||(getForge()==="cloud"&&!cfAuthKind);
 const refreshStart=()=>{const big=cloudTooBig(selected);start.disabled=startBlocked();start.classList.toggle("too-big",big);$("sizeWarn").hidden=!big;window.__earlyWarn&&window.__earlyWarn()};
 cfSetView("login",true);
 cfClearSession("",false);
@@ -5283,7 +5268,7 @@ $("fpsCheck").addEventListener("click",async()=>{
   finally{v.pause();URL.revokeObjectURL(url);btn.disabled=false;btn.textContent="Ukur ulang FPS"}
 });
 const tabPatcher=$("tabPatcher"),tabTools=$("tabTools"),tabShop=$("tabShop"),tabInfo=$("tabInfo"),tabChangelog=$("tabChangelog"),changelogHeading=$("changelogHeading"),toolsHeading=$("toolsHeading"),shopHeading=$("shopHeading"),infoHeading=$("infoHeading");
-
+const patcherDenied=$("patcherDenied");
 /* SHOP_SWITCH: ubah ke true untuk mengaktifkan Shop kembali, false untuk menonaktifkan. */
 const SHOP_ENABLED=false;
 tabShop.hidden=!SHOP_ENABLED;
@@ -5296,7 +5281,9 @@ const LAST_TAB_KEY="wp_last_tab",INFO_SEEN_KEY="wp_info_seen";
 const lsGet=k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 function setNews(on){tabInfo.classList.toggle("has-news",on);tabInfo.setAttribute("aria-label",on?"Info, ada pembaruan baru":"Info")}
-function showWorkspace(which,remember){if(which==="shop"&&!SHOP_ENABLED){showWorkspace("tools",remember);return}const tools=which==="tools",shop=which==="shop",info=which==="info",changelog=which==="changelog",off=tools||shop||info||changelog;document.body.classList.toggle("tools-mode",off);patcherOnly.forEach(el=>{el.hidden=off});toolOnly.forEach(el=>{el.hidden=!tools});toolsHeading.hidden=!tools;shopHeading.hidden=!shop;infoHeading.hidden=!info;changelogHeading.hidden=!changelog;[[tabPatcher,!off],[tabTools,tools],[tabShop,shop],[tabChangelog,changelog],[tabInfo,info]].forEach(([t,on])=>{t.classList.toggle("active",on);t.setAttribute("aria-selected",String(on))});if(info){lsSet(INFO_SEEN_KEY,INFO_VERSION);setNews(false)}if(remember)lsSet(LAST_TAB_KEY,which);if(off)window.scrollTo({top:0,behavior:"smooth"});}
+function showWorkspace(which,remember){if(which==="shop"&&!SHOP_ENABLED){showWorkspace("tools",remember);return}const tools=which==="tools",shop=which==="shop",info=which==="info",changelog=which==="changelog",off=tools||shop||info||changelog;document.body.classList.toggle("tools-mode",off);patcherOnly.forEach(el=>{el.hidden=true});patcherDenied.hidden=off;toolOnly.forEach(el=>{el.hidden=!tools});toolsHeading.hidden=!tools;shopHeading.hidden=!shop;infoHeading.hidden=!info;changelogHeading.hidden=!changelog;[[tabPatcher,!off],[tabTools,tools],[tabShop,shop],[tabChangelog,changelog],[tabInfo,info]].forEach(([t,on])=>{t.classList.toggle("active",on);t.setAttribute("aria-selected",String(on))});if(info){lsSet(INFO_SEEN_KEY,INFO_VERSION);setNews(false)}if(remember)lsSet(LAST_TAB_KEY,which);if(off)window.scrollTo({top:0,behavior:"smooth"});}
+document.getElementById("maintenanceInfoBtn").addEventListener("click",()=>showWorkspace("info",true));
+document.getElementById("maintenanceToolsBtn").addEventListener("click",()=>showWorkspace("tools",true));
 tabPatcher.addEventListener("click",()=>showWorkspace("patcher",true));tabTools.addEventListener("click",()=>showWorkspace("tools",true));tabShop.addEventListener("click",()=>showWorkspace("shop",true));tabChangelog.addEventListener("click",()=>showWorkspace("changelog",true));tabInfo.addEventListener("click",()=>showWorkspace("info",true));
 
 /* ---------- SHOP ----------
@@ -5410,7 +5397,7 @@ $("orderSend").addEventListener("click",()=>{
   closeOrder();
 });
 /* Pengunjung baru mendarat di Info; pengunjung lama kembali ke tab terakhir, dan titik merah muncul bila ada pengumuman baru. */
-(function(){const last=lsGet(LAST_TAB_KEY),start=["patcher","tools","changelog","info"].includes(last)?last:"patcher",hasNews=lsGet(INFO_SEEN_KEY)!==INFO_VERSION;showWorkspace(start,false);if(start!=="info"&&hasNews)setNews(true)})();
+(function(){const last=lsGet(LAST_TAB_KEY),start=["tools","changelog","info"].includes(last)?last:"tools",hasNews=lsGet(INFO_SEEN_KEY)!==INFO_VERSION;showWorkspace(start,false);if(start!=="info"&&hasNews)setNews(true)})();
 
 const toolModal=$("toolModal"),toolModalTitle=$("toolModalTitle"),toolModalDescription=$("toolModalDescription"),inspectorCard=$("inspectorCard");
 let lastToolOpener=null;
@@ -7058,22 +7045,21 @@ async function cleanup(id){fetch(`${API}/cleanup/${encodeURIComponent(id)}`,{met
 })();
 const modeEls=document.querySelectorAll('input[name="mode"]');
 const MODES={
-  hq:"<b>High Quality:</b> Diproses melalui Wanxzyy Server API. Hasil MP4 diterima langsung tanpa encode ulang.",
-  both:"<b>Ultra:</b> HQ Method lalu Encode, diproses di server Cloud Forge.",
-  enc:"<b>Pro:</b> Encode saja, diproses di server Cloud Forge."
+  both:"<b>Cloud Forge OBX:</b> Video diproses melalui server dengan engine OBX. Batas upload frontend maksimal 80 MB.",
+  enc:"<b>Cloud Forge OBX:</b> Video diproses melalui server dengan engine OBX. Batas upload frontend maksimal 80 MB."
 };
 const getMode=()=>document.querySelector('input[name="mode"]:checked')?.value||"both";
 /* STATUS ENGINE: "active" | "maintenance" | "soon". Ubah nilainya di sini. Engine non-aktif tetap bisa dipilih, tapi tombol Proses terkunci. */
-const ENGINE_STATUS={local:{medium:"off",pro:"off",ultra:"active"},cloud:{hq:"active",enc:"active",both:"active"}};
-const ENGINE_STATUS_TEXT={active:"Active",maintenance:"Perbaikan",soon:"Segera hadir",off:"Nonaktif"};
+const ENGINE_STATUS={local:{medium:"active",pro:"active",ultra:"active"},cloud:{enc:"active",both:"active"}};
+const ENGINE_STATUS_TEXT={active:"Active",maintenance:"Perbaikan",soon:"Segera hadir"};
 const forgeEls=document.querySelectorAll('input[name="forge"]');
-const getForge=()=>document.querySelector('input[name="forge"]:checked')?.value||"cloud";
+const getForge=()=>"local";
 const FORGES={
-  cloud:"<b>Video diproses melalui server Cloud Forge.<br>Batas upload frontend maksimal 80 MB.</b>",
+  cloud:"<b>Video MP4 diproses melalui Cloud Forge.<br>Login diperlukan; batas upload frontend maksimal 80 MB.</b>",
   local:"<b>Video diproses langsung di perangkat lokal tanpa dikirim ke server.</b>"
 };
 const profEls=document.querySelectorAll('input[name="lprof"]');
-const getProfile=()=>document.querySelector('input[name="lprof"]:checked')?.value||"ultra";
+const getProfile=()=>document.querySelector('input[name="lprof"]:checked')?.value||"medium";
 const umethodEls=document.querySelectorAll('input[name="umethod"]');
 const getUMethod=()=>document.querySelector('input[name="umethod"]:checked')?.value||"editing-news";
 const UMETHODS={"editing-news":"<b>Apex :</b> Metode High Quality yang lebih stabil (disarankan).","zilem":"<b>Apex Beta :</b> Metode High Quality versi beta, hasil bisa berbeda tergantung video."};
@@ -7085,15 +7071,14 @@ const engineUsable=()=>engineState()==="active";
 const isIOSDevice=(()=>{try{const ua=navigator.userAgent||"";return /iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}catch{return false}})();
 const makeOutName=local=>{const n=(local?"Local":"Cloud")+" Patched by wanx.prstt.mp4";return isIOSDevice?n.toUpperCase():n};
 const PROFS={medium:"<b>Standard:</b> Video tidak di-encode ulang, hanya menambah patch, &amp; berjalan di perangkat, tanpa server.<span class=\"mnote\">(Engine ini bukan untuk anti-kompresi, tetapi untuk menjaga FPS video tetap 60 FPS)</span><span class=\"mnote info\"><b>Catatan:</b> Bisa digunakan untuk semua akun (baik akun 10 ribu pengikut ke atas/ke bawah).</span>",pro:"<b>Medium:</b> Metode High Quality. Pilih Profil di bawah. Berjalan di perangkatmu, videomu tidak diunggah ke server.<span class=\"mnote\">(Bug Audio Fix. Sekarang Identifikasi Audio sudah diperbaiki + Anda dapat memposting ke Story)</span><span class=\"mnote info\"><b>Catatan:</b> Bisa digunakan untuk semua akun (baik akun 10 ribu pengikut ke atas/ke bawah).</span>",ultra:"<b>Pro:</b> Metode Quality + FPS (SL/SR audio). Video dan FPS hasil encode dipertahankan, ditambah SL/SR silent tail dan duplikat stereo bersih. Berjalan di perangkat, tanpa FFmpeg.<span class=\"mnote info\"><b>Catatan:</b> Bisa digunakan untuk semua akun (baik akun 10 ribu pengikut ke atas/ke bawah).</span>"};
-const applyMode=()=>{const lo=getForge()==="local";$("forgeDesc").innerHTML=FORGES[getForge()];$("cloudAuthBox").hidden=lo;$("engineBox").hidden=lo;$("profBox").hidden=!lo;$("profDesc").innerHTML=PROFS[getProfile()];{const ub=$("cbMethodBox");if(ub){ub.hidden=!(lo&&getProfile()==="pro");$("umethodDesc").innerHTML=UMETHODS[getUMethod()]}}updateEngNote();$("modeDesc").innerHTML=MODES[getMode()];if(!running)refreshStart()};
-const lockMode=b=>{modeEls.forEach(r=>r.disabled=b);forgeEls.forEach(r=>r.disabled=b||r.value==="local");profEls.forEach(r=>r.disabled=b||ENGINE_STATUS.local[r.value]==="off");umethodEls.forEach(r=>r.disabled=b);medFpsEls.forEach(r=>r.disabled=b)};
-modeEls.forEach(r=>r.addEventListener("change",applyMode));forgeEls.forEach(r=>r.addEventListener("change",()=>{if(getForge()==="cloud"){document.querySelector('input[name="mode"][value="enc"]').checked=true}else{document.querySelector('input[name="lprof"][value="ultra"]').checked=true}applyMode()}));profEls.forEach(r=>r.addEventListener("change",applyMode));umethodEls.forEach(r=>r.addEventListener("change",applyMode));
+const applyMode=()=>{const lo=getForge()==="local";$("forgeDesc").innerHTML=FORGES[getForge()];$("cloudAuthBox").hidden=lo;$("engineBox").hidden=true;$("profBox").hidden=!lo;$("profDesc").innerHTML=PROFS[getProfile()];{const ub=$("cbMethodBox");if(ub){ub.hidden=!(lo&&getProfile()==="pro");$("umethodDesc").innerHTML=UMETHODS[getUMethod()]}}updateEngNote();$("modeDesc").innerHTML=MODES[getMode()];if(!running)refreshStart()};
+const lockMode=b=>{modeEls.forEach(r=>r.disabled=b);forgeEls.forEach(r=>r.disabled=b);profEls.forEach(r=>r.disabled=b);umethodEls.forEach(r=>r.disabled=b);medFpsEls.forEach(r=>r.disabled=b)};
+modeEls.forEach(r=>r.addEventListener("change",applyMode));forgeEls.forEach(r=>r.addEventListener("change",()=>{if(getForge()==="cloud"){document.querySelector('input[name="mode"][value="enc"]').checked=true}else{document.querySelector('input[name="lprof"][value="medium"]').checked=true}applyMode()}));profEls.forEach(r=>r.addEventListener("change",applyMode));umethodEls.forEach(r=>r.addEventListener("change",applyMode));
 function applyEngineStatus(){
   [["local",profEls],["cloud",modeEls]].forEach(([forge,els])=>els.forEach(r=>{
     const st=(ENGINE_STATUS[forge]||{})[r.value]||"active",lab=r.closest("label"),sp=lab.querySelector("span"),dot=sp.querySelector(".fdot");
     if(dot)dot.dataset.state=st;
     lab.classList.toggle("eng-down",st!=="active");
-    if(st==="off"){r.disabled=true;lab.classList.add("eng-off");lab.setAttribute("aria-disabled","true")}
     let sm=sp.querySelector("small");
     if(!sm){sm=document.createElement("small");sp.appendChild(sm)}sm.textContent=ENGINE_STATUS_TEXT[st];sm.classList.toggle("eng-ok",st==="active")
   }));
@@ -7104,7 +7089,7 @@ applyEngineStatus();applyMode();
 /* Pengumuman popup awal dihapus agar pengunjung langsung menuju login/registrasi. */
 
 /* ---- Cloud Forge: tambahkan tag Method By → @wanx.prstt ke hasil server; alur server tetap ---- */
-async function tagCloudBlob(blob,tag,includeCommentTag=false){
+async function tagCloudBlob(blob,tag){
   tag=tag||"Method By → @wanx.prstt";
   const buf=new Uint8Array(await blob.arrayBuffer());
   const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
@@ -7139,18 +7124,16 @@ async function tagCloudBlob(blob,tag,includeCommentTag=false){
 
   const textBytes=new TextEncoder().encode(tag);
   const tooAtom=()=>mk("\u00a9too",mk("data",u32(1),u32(0),textBytes));
-  const cmtAtom=()=>mk("\u00a9cmt",mk("data",u32(1),u32(0),textBytes));
-  const metadataAtoms=()=>includeCommentTag?[tooAtom(),cmtAtom()]:[tooAtom()];
   const makeMeta=()=>mk("meta",u32(0),
     mk("hdlr",u32(0),u32(0),new Uint8Array([109,100,105,114]),new Uint8Array(13)),
-    mk("ilst",...metadataAtoms()));
+    mk("ilst",tooAtom()));
   const makeUdta=()=>mk("udta",makeMeta());
   /* Semua ©cmt dihapus saat ©too disisipkan. */
   const CMT="\u00a9cmt",isCmt=t=>t.slice(1)==="cmt";
 
   function rebuildIlst(box){
     const children=list(box.s+box.h,box.e).filter(c=>c.type!=="\u00a9too"&&!isCmt(c.type)).map(slice);
-    children.push(...metadataAtoms());
+    children.push(tooAtom());
     return mk("ilst",...children);
   }
   function rebuildMeta(box){
@@ -7163,7 +7146,7 @@ async function tagCloudBlob(blob,tag,includeCommentTag=false){
       if(c.type==="ilst"&&!found){found=true;return rebuildIlst(c)}
       return rebuildOffsetsOnly(c,0)||slice(c);
     });
-    if(!found)out.push(mk("ilst",...metadataAtoms()));
+    if(!found)out.push(mk("ilst",tooAtom()));
     return mk("meta",prefix,...out);
   }
   function rebuildUdta(box){
@@ -7226,7 +7209,18 @@ async function tagCloudBlob(blob,tag,includeCommentTag=false){
   const before=rebuildMoov(0);
   const delta=(mdat&&moov.s<mdat.s)?before.length-(moov.e-moov.s):0;
   const updated=delta?rebuildMoov(delta):before;
-  /* ©cmt dipertahankan hanya saat includeCommentTag aktif; payload mdat tidak diubah. */
+  /* Jaring pengaman: ©cmt yang masih tersisa di posisi apa pun (moov maupun kotak top-level selain mdat)
+     diubah jadi kotak "free" kosong (ukuran sama, offset aman). Isi mdat tidak dipindai. */
+  const scrub=u=>{
+    for(let p=4;p+4<=u.length;p++){
+      if(u[p]===0xa9&&u[p+1]===0x63&&u[p+2]===0x6d&&u[p+3]===0x74){
+        const sz=((u[p-4]<<24)|(u[p-3]<<16)|(u[p-2]<<8)|u[p-1])>>>0;
+        if(sz>=12&&p-4+sz<=u.length){u.set([0x66,0x72,0x65,0x65],p);u.fill(0,p+4,p-4+sz)}
+      }
+    }
+  };
+  scrub(updated);
+  for(const b of tops){if(b!==moov&&b.type!=="mdat")scrub(buf.subarray(b.s,b.e))}
   const parts=tops.map(b=>b===moov?updated:slice(b));
   return new Blob(parts,{type:blob.type||"video/mp4"});
 }
@@ -7349,7 +7343,7 @@ async function ultraLocal(file) {
   progress(5); say("Pro: memuat modul metode…");
   if (!ultraModule) {
     try { ultraModule = await import(ULTRA_API_URL); }
-    catch (e) { throw new Error("Pro: modul tidak bisa dimuat. Pastikan koneksi internet aktif dan halaman dibuka lewat HTTPS. Detail: " + ((e && e.message) || e) + " (origin: " + location.origin + ")"); }
+    catch (e) { throw new Error("Pro: modul tidak bisa dimuat. Pastikan koneksi internet aktif dan halaman dibuka lewat HTTPS."); }
   }
   checkCancelled();
   if (!ultraModule || typeof ultraModule.patchVideo !== "function") throw new Error("Pro: fungsi patchVideo tidak ditemukan di modul.");
@@ -7562,56 +7556,76 @@ async function cfAckJob(jobId,routes){
   }
   return false;
 }
-/* Cloud Forge: High Quality memakai Wanxzyy Server API. Pro dan Ultra tetap memakai alur Cloud Forge lama. */
-const WANXZYY_HQ_ENDPOINT="https://wanxzyy-server-api.ganta4830.workers.dev/v1/hq";
-/* CF_ENCODE_VIDEO: nilai lama tidak tersimpan di file ini, "true" adalah asumsi dari nama parameter. */
-const CF_ENCODE_VIDEO=true;
-async function cloudHQProcess(file){
-  if(file.size>CLOUD_MAX_BYTES)throw new Error("Ukuran video melewati batas Cloud Forge 80 MB.");
-  await waitResume();checkCancelled();
-  stage(hq,"active");stage(enc,"skip");
-  say("Mengunggah video ke High Quality…");progress(5);
-  setPhase("HQ Method","upload",undefined,mb(file.size));
-  const formData=new FormData();formData.append("file",file);
-  const controller=new AbortController();
-  const abort=()=>controller.abort();ctl.aborters.add(abort);
-  try{
-    ctl.phase="server";say("High Quality sedang memproses video di server…");progress(12);setHQIndeterminate(true);
-    let response;
-    try{response=await fetch(WANXZYY_HQ_ENDPOINT,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",redirect:"follow",body:formData,signal:controller.signal})}
-    catch(e){if(ctl.cancelled||e.name==="AbortError")throw cancelledError();console.error("Wanxzyy HQ fetch failed",{name:e.name,message:e.message,endpoint:WANXZYY_HQ_ENDPOINT,origin:location.origin});throw new Error("Koneksi HQ gagal dari browser. Periksa CORS untuk origin "+location.origin+" dan pastikan domain tersebut diizinkan oleh Worker. Detail: "+(e.message||e.name||"Failed to fetch"))}
-    if(ctl.cancelAfterServer||ctl.cancelled)throw cancelledError();
-    if(!response.ok){let message="";try{message=await response.text()}catch{}throw new Error(message.trim()||`High Quality gagal (HTTP ${response.status}).`)}
-    const blob=await response.blob();
-    if(!blob.size)throw new Error("Server mengembalikan file MP4 kosong.");
-    checkCancelled();
-    say("MP4 diterima. Menambahkan metadata ©too dan ©cmt…");progress(97);
-    const taggedBlob=await tagCloudBlob(blob,"Method by → wanx.prstg",true);
-    checkCancelled();
-    setHQIndeterminate(false);stage(hq,"done");stage(enc,"skip");progress(98);say("High Quality selesai. Menyiapkan hasil MP4…");
-    return taggedBlob;
-  }finally{setHQIndeterminate(false);ctl.aborters.delete(abort)}
-}
 async function cloudForgeProcess(file){
-  if(getMode()==="hq")return cloudHQProcess(file);
+  throw new Error("Cloud Forge sedang dinonaktifkan sementara karena perbaikan.");
+  if(!cfAuthKind)throw new Error("Login Cloud Forge terlebih dahulu.");
   if(file.size>CLOUD_MAX_BYTES)throw new Error("Ukuran video melewati batas Cloud Forge 80 MB.");
-  const ultra=getMode()==="both",ids=[];
-  try{
-    let input=file;
-    if(ultra){
-      stage(hq,"active");say("Mengirim video ke server…");
-      const id=await upload(file,"/uploaden/",false,3,38,"HQ Method");ids.push(id);
-      say("HQ Method selesai. Mengambil hasil…");
-      input=await downloadFile(id,38,48,"HQ Method");
-      stage(hq,"done");checkCancelled();
+  if(!/\.mp4$/i.test(file.name))throw new Error("Cloud Forge sementara hanya menerima file MP4.");
+  const routes=cfJobRoutes(); /* Official untuk pengunjung; grant proyek hanya untuk partner */
+  await waitResume();checkCancelled();ctl.phase="upload";
+  say("Menghitung SHA-256 video…");setPhase("HQ Method","upload",null,"Menghitung SHA-256");
+  const sha256=await cfUploadSha256(file);checkCancelled();
+  say("Mengunggah video ke Cloud Forge…");setPhase("HQ Method","upload",null,"Menyiapkan upload");
+  const form=new FormData();form.append("video",file,file.name);form.append("method","obx");
+  const sendUpload=token=>new Promise((resolve,reject)=>{
+    const x=new XMLHttpRequest();let finished=false;
+    const finish=(fn,v)=>{if(finished)return;finished=true;ctl.aborters.delete(abort);fn(v)};
+    const abort=()=>{try{x.abort()}catch{}finish(reject,cancelledError())};ctl.aborters.add(abort);
+    x.open("POST",cfUrl(routes.jobs),true);
+    x.setRequestHeader("Authorization","Bearer "+token);
+    for(const [k,v] of Object.entries(routes.headers||{}))x.setRequestHeader(k,v);
+    x.setRequestHeader("x-wanxzyy-upload-sha256",sha256);
+    x.timeout=0;
+    x.upload.onprogress=e=>{if(e.lengthComputable){const p=e.loaded/e.total;progress(5+p*35);setPhase("HQ Method","upload",p*100,mb(e.loaded)+" / "+mb(e.total));say("Mengunggah ke Cloud Forge… "+Math.round(p*100)+"%")}};
+    x.onload=()=>{
+      let data={};try{data=JSON.parse(x.responseText)}catch{}
+      const j=cfJobOf(data),bad=x.status<200||x.status>=300||data.ok===false;
+      if(bad||!j.id||!CF_JOB_ID_RE.test(String(j.id))){
+        const err=new CfError(typeof data.error==="string"?data.error:"",bad?x.status:0,bad?"Upload gagal (HTTP "+x.status+").":"Respons Cloud Forge tidak valid: ID job tidak ditemukan.");
+        if(x.status===429)err.message+=cfRetryNote(x.getResponseHeader("Retry-After"));
+        finish(reject,err);return;
+      }
+      finish(resolve,j);
+    };
+    x.onerror=()=>finish(reject,new Error("Koneksi ke Cloud Forge terputus saat upload. Periksa internet lalu coba lagi."));
+    x.onabort=()=>{if(!finished)finish(reject,cancelledError())};x.send(form);
+  });
+  let upToken=await cfEnsureToken(),job;
+  try{job=await sendUpload(upToken)}
+  catch(e){
+    /* 401 ditolak sebelum body diproses backend: aman diulang sekali setelah refresh token Sand ID */
+    if(e&&e.status===401&&cfAuthKind==="sand"&&!ctl.cancelled){upToken=await cfEnsureToken(upToken);job=await sendUpload(upToken)}
+    else{if(e&&e.status===401)cfHandleExpired("UNAUTHORIZED");throw e}
+  }
+  if(ctl.cancelled)throw cancelledError();
+  const jobId=String(job.id); /* URL status/unduhan dari backend diabaikan; selalu dibangun dari base Gateway */
+  ctl.phase="server";progress(42);setPhase("HQ Method","server",null,"Menunggu antrean OBX");say("Video diterima. Menunggu proses OBX di server…");
+  let state=String(job.status||"queued").toLowerCase(),current=job,fails=0;
+  const started=Date.now(),timeout=6*60*60*1000;
+  while(!CF_JOB_DONE.includes(state)&&!CF_JOB_FAIL.includes(state)){
+    if(Date.now()-started>timeout)throw new Error("Waktu tunggu Cloud Forge terlalu lama. Coba periksa koneksi dan status server.");
+    await new Promise(r=>setTimeout(r,1800));
+    try{current=cfJobOf(await cfRequest(routes.job(jobId),{headers:routes.headers||{}}));fails=0}
+    catch(e){
+      if(!cfTransient(e)||++fails>6)throw e; /* kegagalan permanen (401/403/404 dll.) tidak ditelan */
+      say("Gangguan saat memeriksa status ("+e.message+"). Mencoba lagi "+fails+"/6…");
+      await cfSleep(Math.min(15000,2000*fails));continue;
     }
-    stage(enc,"active");say(ultra?"Mengirim hasil HQ ke encoder…":"Mengirim video ke encoder…");
-    const id=await upload(input,"/upload/",CF_ENCODE_VIDEO,ultra?48:3,ultra?85:70,"Encode video");ids.push(id);
-    say("Encode selesai. Mengunduh hasil akhir…");
-    const blob=await downloadFile(id,ultra?85:70,96,"Hasil akhir");
-    stage(enc,"done");
-    return blob;
-  }finally{ids.forEach(cleanup)}
+    state=String(current.status||"processing").toLowerCase();
+    const pct=Number(current.progress);if(Number.isFinite(pct)){progress(42+Math.max(0,Math.min(100,pct))*0.43);setPhase("HQ Method","server",pct,current.message||state)}
+    say(current.message||("Cloud Forge OBX: "+state+(Number.isFinite(pct)?" · "+Math.round(pct)+"%":"")));
+  }
+  if(state==="expired")throw new CfError("JOB_EXPIRED",0);
+  if(CF_JOB_FAIL.includes(state)){
+    const c=typeof current.error==="string"?current.error:"";
+    throw new CfError(c,0,state==="failed"||state==="error"?CF_ERRORS.JOB_FAILED:"Job Cloud Forge dibatalkan di server.");
+  }
+  if(ctl.cancelAfterServer||ctl.cancelled)throw cancelledError();
+  await waitResume();ctl.phase="download";say("OBX selesai. Mengunduh hasil video…");progress(88);setPhase("Hasil akhir","download",null,"Mengunduh MP4");
+  const blob=await cfDownloadOutput(jobId,routes);
+  say("Hasil terunduh. Mengonfirmasi ke server…");
+  await cfAckJob(jobId,routes); /* hanya setelah unduhan berhasil */
+  progress(100);return new Blob([blob],{type:"video/mp4"});
 }
 
 start.addEventListener("click",async()=>{
@@ -7621,8 +7635,7 @@ start.addEventListener("click",async()=>{
   result.hidden=true;proc.hidden=false;progress(0);startTimer();window.__hideReport&&window.__hideReport();
   proc.scrollIntoView({behavior:"smooth",block:"start"});
   const local=getForge()==="local",useCloud=!local;
-  const hqUsed=useCloud&&(getMode()==="both"||getMode()==="hq");
-  stage(hq,hqUsed?"wait":"skip",hqUsed?"Menunggu":"Dilewati");
+  stage(hq,useCloud?"active":"skip",useCloud?"OBX":"Dilewati");
   stage(enc,useCloud?"wait":"skip",useCloud?"Menunggu":"Dilewati");
   try{
     say("Membaca video…");progress(2);
@@ -7630,8 +7643,9 @@ start.addEventListener("click",async()=>{
     let finalBlob=null;
     if(local){finalBlob=await localForge(selected,getProfile())}else{
       finalBlob=await cloudForgeProcess(selected);
+      stage(hq,"done","OBX selesai");stage(enc,"done","Selesai");
     }
-    if(!(useCloud&&getMode()==="hq"))finalBlob=await tagCloudBlob(finalBlob,"Method By → @wanx.prstt");
+    finalBlob=await tagCloudBlob(finalBlob,"Method By → @wanx.prstt");
     if(objUrl)URL.revokeObjectURL(objUrl);
     lastBlob=finalBlob;objUrl=URL.createObjectURL(finalBlob);downloadLink.href=objUrl;
     const outName=makeOutName(local);downloadLink.download=outName;
@@ -9948,7 +9962,7 @@ start.addEventListener("click",async()=>{
     if((m=ua.match(/Version\/([\d.]+).*Safari/)))return"Safari "+m[1].split(".")[0];return"Tidak diketahui"}
   function methodText(){const f=getForge();
     if(f==="local"){const p={medium:"Standard",pro:"Medium",ultra:"Pro"}[getProfile()]||getProfile();return"Local Forge · "+p+(getProfile()==="pro"?" · "+(getUMethod()==="zilem"?"Apex Beta":"Apex"):"")+(getProfile()==="medium"?" · Stream Copy"+(getMedFps()?" ("+getMedFps()+" FPS)":""):"")}
-    const m={hq:"High Quality",enc:"Pro",both:"Ultra"}[getMode()]||getMode();return"Cloud Forge · "+m}
+    const m={enc:"Pro",both:"Ultra"}[getMode()]||getMode();return"Cloud Forge · "+m}
   function buildReport(err){
     const sel=typeof selected!=="undefined"?selected:null;
     const ext=sel?((sel.name.match(/\.([a-z0-9]+)$/i)||[])[1]||"").toUpperCase():"";
